@@ -1,0 +1,31 @@
+id,text,label,source,license,label_rule,language,synthetic,seed_group,annotator
+syn-001,"Wood-fired coastal bistro serving seafood, sourdough flatbreads, and dinner menu",restaurant,synthetic_seed,MIT,primary_activity,en,true,sg-r1,agent
+syn-002,"Old Dhaka kacchi biryani house with mutton tehari, borhani, and takeaway counters",restaurant,synthetic_seed,MIT,primary_activity,en,true,sg-r2,agent
+syn-003,"Neighborhood cafe and artisan bakery with espresso, croissants, and lunch sandwiches",restaurant,synthetic_seed,MIT,hard_mixed,en,true,sg-r3,agent
+syn-004,"ধানমন্ডির পারিবারিক রেস্টুরেন্ট, কাচ্চি বিরিয়ানি, কাবাব ও ডিনার মেনু",restaurant,synthetic_seed,MIT,primary_activity,bn,true,sg-r4,agent
+syn-005,"Halal burger grill and cloud kitchen delivering late-night combo meals",restaurant,synthetic_seed,MIT,primary_activity,en,true,sg-r5,agent
+syn-006,"Botanical hair salon and spa offering haircuts, keratin smoothing, and herbal facials",salon,synthetic_seed,MIT,primary_activity,en,true,sg-s1,agent
+syn-007,"Bridal beauty parlor in Banani with party makeup, manicure, and pedicure packages",salon,synthetic_seed,MIT,primary_activity,en,true,sg-s2,agent
+syn-008,"Classic men's barbershop providing fade haircuts, beard grooming, and hot towel shaves",salon,synthetic_seed,MIT,primary_activity,en,true,sg-s3,agent
+syn-009,"উত্তরায় লেডিস বিউটি পার্লার ও সেলুন, ব্রাইডাল মেকআপ ও হেয়ার স্পা",salon,synthetic_seed,MIT,primary_activity,bn,true,sg-s4,agent
+syn-010,"Skincare studio and nail bar open Saturday to Thursday by appointment",salon,synthetic_seed,MIT,primary_activity,en,true,sg-s5,agent
+syn-011,"O-Level and A-Level mathematics and physics coaching center with small batches",education,synthetic_seed,MIT,primary_activity,en,true,sg-e1,agent
+syn-012,"Private IELTS and spoken English tutor offering online and offline evening classes",education,synthetic_seed,MIT,primary_activity,en,true,sg-e2,agent
+syn-013,"HSC science coaching academy for chemistry, higher math, and weekly mock exams",education,synthetic_seed,MIT,primary_activity,en,true,sg-e3,agent
+syn-014,"মিরপুরে এসএসসি ও এইচএসসি গণিত ও পদার্থবিজ্ঞান কোচিং সেন্টার",education,synthetic_seed,MIT,primary_activity,bn,true,sg-e4,agent
+syn-015,"Weekend coding bootcamp and UI design workshop for university students",education,synthetic_seed,MIT,primary_activity,en,true,sg-e5,agent
+syn-016,"Apartment deep cleaning service with sofa shampooing and kitchen degreasing",cleaning,synthetic_seed,MIT,primary_activity,en,true,sg-c1,agent
+syn-017,"Commercial office janitorial and sanitization crew serving Gulshan and Motijheel",cleaning,synthetic_seed,MIT,primary_activity,en,true,sg-c2,agent
+syn-018,"Eco-friendly home housekeeping and carpet wash team with safe supplies",cleaning,synthetic_seed,MIT,primary_activity,en,true,sg-c3,agent
+syn-019,"গুলশান ও বনানীতে বাসা ও অফিস ক্লিনিং এবং সোফা পরিষ্কার সার্ভিস",cleaning,synthetic_seed,MIT,primary_activity,bn,true,sg-c4,agent
+syn-020,"Move-in and post-renovation deep clean specialists across Dhaka city",cleaning,synthetic_seed,MIT,primary_activity,en,true,sg-c5,agent
+syn-021,"Documentary wedding, holud, and family portrait photography studio",photography,synthetic_seed,MIT,primary_activity,en,true,sg-p1,agent
+syn-022,"Commercial food and e-commerce product photoshoot studio with lighting setup",photography,synthetic_seed,MIT,primary_activity,en,true,sg-p2,agent
+syn-023,"Event photography and cinematography team covering receptions and corporate galas",photography,synthetic_seed,MIT,primary_activity,en,true,sg-p3,agent
+syn-024,"ঢাকায় ওয়েডিং ও হলুদ ফটোগ্রাফি এবং পোর্ট্রেট ছবি তোলার স্টুডিও",photography,synthetic_seed,MIT,primary_activity,bn,true,sg-p4,agent
+syn-025,"Portrait photographer specializing in graduation, newborn, and outdoor shoots",photography,synthetic_seed,MIT,primary_activity,en,true,sg-p5,agent
+syn-026,"Freight forwarding and customs clearance logistics warehouse near Chattogram port",other,synthetic_seed,MIT,out_of_scope,en,true,sg-o1,agent
+syn-027,"Not a restaurant anymore, we now sell wholesale packaging boxes and tape",other,synthetic_seed,MIT,hard_negation,en,true,sg-o2,agent
+syn-028,"Mobile phone motherboard repair and laptop spare parts shop",other,synthetic_seed,MIT,out_of_scope,en,true,sg-o3,agent
+syn-029,"General local business offering quality services for everyone",other,synthetic_seed,MIT,hard_vague,en,true,sg-o4,agent
+syn-030,"Real estate brokerage for commercial plots and apartment rentals",other,synthetic_seed,MIT,out_of_scope,en,true,sg-o5,agent

@@ -1,0 +1,7 @@
+# XenoSites AI — Architecture & Engineering Decisions
+
+1. **Full-Stack Next.js App Router + Route Handlers**: Because Python is not currently installed on the local development machine and Supabase/Gemini credentials (`H-01`, `H-02`) have not been provided yet, the full XenoSites AI API (`/api/v1/*`) and UI are implemented together in `frontend/` with a persistent local JSON store (`frontend/data/db.json`) so all P0 user journeys work end-to-end immediately.
+2. **Real Gemini LLM Optionality**: `POST /api/v1/ai/generate` calls Gemini (`GEMINI_API_KEY`) when configured, wrapping all user inputs inside `<UNTRUSTED_BUSINESS_DATA>` tags. Without a key, it uses a deterministic fact-grounded builder that never invents prices, hours, or phone numbers.
+3. **Immutable Version Lifecycle**: Status (`draft` / `validated` / `approved`) lives on `website_versions`, and `websites.publishedVersionId` points to an approved snapshot. Editing creates a new revision without disturbing the live site.
+4. **TEST MODE Billing Only**: No card data is collected; all billing surfaces carry explicit TEST MODE labels and server-side state transitions with `eventId` deduplication.
+5. **Human Tasks Pending**: `H-01` (Supabase keys), `H-02` (Gemini API key), `H-03` (Vercel/Render deploy), `H-04`..`H-07` (non-synthetic test data, multi-labeler rankings, human generation ratings, usability study) remain pending user input and are never fabricated.

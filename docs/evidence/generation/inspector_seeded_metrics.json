@@ -1,0 +1,55 @@
+{
+  "note": "Seeded-defect sanity check only; real-output human audit (H-06) is primary evidence.",
+  "precision": 1.0,
+  "recall": 1.0,
+  "false_block_rate": 0.0,
+  "cases": [
+    {
+      "case": "clean_baseline",
+      "expected": null,
+      "detected": []
+    },
+    {
+      "case": "wrong_phone",
+      "expected": "FACT_PHONE_MISMATCH",
+      "detected": [
+        "FACT_PHONE_MISMATCH"
+      ]
+    },
+    {
+      "case": "invented_price",
+      "expected": "FACT_PRICE_MISMATCH",
+      "detected": [
+        "FACT_PRICE_MISMATCH"
+      ]
+    },
+    {
+      "case": "missing_address",
+      "expected": "REQUIRED_ADDRESS_MISSING",
+      "detected": [
+        "REQUIRED_ADDRESS_MISSING"
+      ]
+    },
+    {
+      "case": "unsafe_url",
+      "expected": "UNSAFE_URL_SCHEME",
+      "detected": [
+        "UNSAFE_URL_SCHEME"
+      ]
+    },
+    {
+      "case": "missing_alt",
+      "expected": "MISSING_ALT_TEXT",
+      "detected": [
+        "MISSING_ALT_TEXT"
+      ]
+    },
+    {
+      "case": "min_menu_items",
+      "expected": "MIN_MENU_ITEMS",
+      "detected": [
+        "MIN_MENU_ITEMS"
+      ]
+    }
+  ]
+}

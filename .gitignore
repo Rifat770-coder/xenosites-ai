@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+frontend/node_modules/
+
+# Next.js build & caches
+frontend/.next/
+frontend/out/
+*.tsbuildinfo
+
+# Local runtime state & secrets (NEVER commit secrets!)
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env.local
+frontend/data/ai-provider.json
+frontend/data/db.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
