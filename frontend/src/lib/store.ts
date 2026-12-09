@@ -34,7 +34,9 @@ export interface DatabaseState {
   rateLimits: Record<string, { count: number; resetAt: number }>;
 }
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR = process.env.VERCEL
+  ? path.join("/tmp", "xenosites-data")
+  : path.join(process.cwd(), "data");
 const DB_FILE = path.join(DATA_DIR, "db.json");
 
 function createSeedState(): DatabaseState {

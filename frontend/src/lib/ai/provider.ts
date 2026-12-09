@@ -21,7 +21,9 @@ export interface SafeProviderStatus {
   source: "saved" | "env" | "unconfigured";
 }
 
-const DATA_DIR = path.join(process.cwd(), "data");
+const DATA_DIR = process.env.VERCEL
+  ? path.join("/tmp", "xenosites-data")
+  : path.join(process.cwd(), "data");
 const PROVIDER_FILE = path.join(DATA_DIR, "ai-provider.json");
 
 function parseHeaders(raw?: string): Record<string, string> {
