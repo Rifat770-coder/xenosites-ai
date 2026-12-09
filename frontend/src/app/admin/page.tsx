@@ -31,11 +31,43 @@ interface AdminOverview {
   }[];
 }
 
+interface BackendHealth {
+  url: string;
+  docsUrl: string;
+  reachable: boolean;
+  status: string;
+  service?: string;
+  version?: string;
+  latencyMs: number;
+  error?: string;
+}
+
 export default function AdminPage() {
   const router = useRouter();
   const [data, setData] = useState<AdminOverview | null>(null);
+  const [backendHealth, setBackendHealth] = useState<BackendHealth | null>(null);
+  const [checkingBackend, setCheckingBackend] = useState(false);
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
+
+  const checkBackend = useCallback(async () => {
+    setCheckingBackend(true);
+    try {
+      const res = await fetch("/api/v1/backend/health");
+      setBackendHealth((await res.json()) as BackendHealth);
+    } catch {
+      setBackendHealth({
+        url: "https://xenosites-ai.onrender.com",
+        docsUrl: "https://xenosites-ai.onrender.com/docs",
+        reachable: false,
+        status: "unreachable",
+        latencyMs: 0,
+        error: "Failed to query backend health endpoint",
+      });
+    } finally {
+      setCheckingBackend(false);
+    }
+  }, []);
 
   const loadAdmin = useCallback(async () => {
     try {
@@ -58,7 +90,8 @@ export default function AdminPage() {
 
   useEffect(() => {
     loadAdmin();
-  }, [loadAdmin]);
+    checkBackend();
+  }, [loadAdmin, checkBackend]);
 
   async function toggleTemplate(id: string, isActive: boolean) {
     await fetch(`/api/v1/admin/templates/${id}`, {
@@ -206,9 +239,36 @@ export default function AdminPage() {
               Monitor template availability, generation health, and published tenant sites.
             </p>
           </div>
-          <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-md">
-            All systems operational
-          </span>
+          <div className="flex flex-wrap items-center gap-gutter-sm">
+            <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-md">
+              All systems operational
+            </span>
+            <button
+              type="button"
+              onClick={checkBackend}
+              disabled={checkingBackend}
+              title={backendHealth?.error || backendHealth?.url || "Check Render FastAPI backend"}
+              className={`inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full font-label text-label-md border transition-colors ${
+                backendHealth?.reachable
+                  ? "bg-success-container text-on-success-container border-transparent"
+                  : "bg-light-surface-container-low text-light-on-surface-variant border-light-outline-variant"
+              }`}
+            >
+              {checkingBackend
+                ? "Checking FastAPI..."
+                : backendHealth?.reachable
+                  ? `FastAPI connected (${backendHealth.latencyMs}ms)`
+                  : "FastAPI sleeping / unreachable"}
+            </button>
+            <a
+              href={backendHealth?.docsUrl || "https://xenosites-ai.onrender.com/docs"}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low"
+            >
+              API Docs
+            </a>
+          </div>
         </header>
 
         <main

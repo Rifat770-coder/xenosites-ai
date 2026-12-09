@@ -2,6 +2,11 @@
 
 XenoSites AI is a multi-tenant Website-as-a-Service (WaaS) platform built according to `docs/XenoSites AI - Project Blueprint and SRS v1.1.docx` and the `XenoSites AI Design System`.
 
+## Live Deployment
+- **Frontend (Vercel):** https://xenosites-ai.vercel.app/
+- **Backend API Docs (Render):** https://xenosites-ai.onrender.com/docs
+- **Backend Health Check:** https://xenosites-ai.onrender.com/health
+
 ## Features Implemented
 - **Public Landing Page (`/`)**: Product overview, 5-category / 15-template showcase, TEST MODE pricing tiers (Basic \$9, Professional \$29, Premium \$49), and links to 2 live sample sites (`/s/harbor-hearth`, `/s/aura-salon-dhaka`).
 - **Multi-Tenant Auth (`/login`, `/signup`)**: Server-signed HTTP-only session cookies with server-assigned roles (`owner` / `admin`), cross-tenant 404 isolation, and seeded demo accounts:
