@@ -104,7 +104,7 @@ test.describe("XenoSites AI — Core E2E Flows & 15-Template Accessibility Scan"
   test("Core Flow 3: Owner login, Dashboard, Wizard, and Admin 403 RBAC guard", async ({ page }) => {
     await page.goto("/login", { waitUntil: "networkidle" });
     await page.getByLabel(/email/i).fill("elena@harborhearth.co");
-    await page.getByLabel(/password/i).fill("password123");
+    await page.locator("#password").fill("password123");
     await page.getByRole("button", { name: /sign in|log in/i }).click();
 
     await page.waitForURL("**/dashboard", { timeout: 15_000 });
@@ -130,7 +130,7 @@ test.describe("XenoSites AI — Core E2E Flows & 15-Template Accessibility Scan"
   test("Core Flow 4: Admin login & Platform Operations Console", async ({ page }) => {
     await page.goto("/login", { waitUntil: "networkidle" });
     await page.getByLabel(/email/i).fill("admin@xenosites.ai");
-    await page.getByLabel(/password/i).fill("admin123");
+    await page.locator("#password").fill("admin123");
     await page.getByRole("button", { name: /sign in|log in/i }).click();
 
     await page.waitForURL("**/admin", { timeout: 15_000 });

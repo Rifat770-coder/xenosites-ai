@@ -1,10 +1,226 @@
 {
-  "generatedAt": "2026-12-09T20:35:05.298Z",
+  "generatedAt": "2026-12-10T16:11:32.333Z",
   "standard": "WCAG 2.0/2.1 Level A & AA (axe-core)",
   "templatesScanned": 15,
-  "totalPagesScanned": 0,
+  "totalPagesScanned": 21,
   "totalViolations": 0,
   "totalCriticalOrSerious": 0,
-  "flows": [],
-  "scans": []
+  "flows": [
+    {
+      "name": "Public Landing Page + Health APIs",
+      "status": "passed",
+      "notes": "/api/v1/health=ok, /api/v1/ready=ready (15 templates), axe violations=0 (critical/serious=0)"
+    },
+    {
+      "name": "Published Sample Sites SSR + JSON-LD",
+      "status": "passed",
+      "notes": "Verified /s/harbor-hearth and /s/aura-salon-dhaka SSR rendering and LocalBusiness JSON-LD"
+    },
+    {
+      "name": "Owner Auth, Dashboard, Wizard & 403 Admin Guard",
+      "status": "passed",
+      "notes": "Owner signed in, accessed /dashboard & /wizard/new, and was blocked with 403 on /admin"
+    },
+    {
+      "name": "Admin Auth & Platform Operations Console",
+      "status": "passed",
+      "notes": "Admin signed in, viewed 15 templates and platform metrics on /admin"
+    },
+    {
+      "name": "All 15 Templates Desktop + 375px Mobile Scan",
+      "status": "passed",
+      "notes": "Scanned all 15 templates with axe-core (wcag2a, wcag2aa) and verified <=2px horizontal overflow at 375px"
+    }
+  ],
+  "scans": [
+    {
+      "target": "Landing Page",
+      "url": "/",
+      "viewport": "1280x800",
+      "passesCount": 19,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Sample Site (harbor-hearth)",
+      "url": "/s/harbor-hearth",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Sample Site (aura-salon-dhaka)",
+      "url": "/s/aura-salon-dhaka",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Owner Dashboard",
+      "url": "/dashboard",
+      "viewport": "1280x800",
+      "passesCount": 25,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Business Intake Wizard",
+      "url": "/wizard/new",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Admin Console",
+      "url": "/admin",
+      "viewport": "1280x800",
+      "passesCount": 21,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Template: Warm Menu (tpl-rest-warm)",
+      "url": "/templates/tpl-rest-warm",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Template: Clean Bistro (tpl-rest-bistro)",
+      "url": "/templates/tpl-rest-bistro",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Template: Street Food (tpl-rest-street)",
+      "url": "/templates/tpl-rest-street",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Template: Calm Studio (tpl-salon-calm)",
+      "url": "/templates/tpl-salon-calm",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Template: Atelier Beauty (tpl-salon-modern)",
+      "url": "/templates/tpl-salon-modern",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Template: Classic Grooming (tpl-salon-barber)",
+      "url": "/templates/tpl-salon-barber",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Template: Scholar Academy (tpl-edu-academy)",
+      "url": "/templates/tpl-edu-academy",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Template: Personal Mentor (tpl-edu-mentor)",
+      "url": "/templates/tpl-edu-mentor",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Template: Skill Studio (tpl-edu-skill)",
+      "url": "/templates/tpl-edu-skill",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Template: Fresh Home (tpl-clean-spark)",
+      "url": "/templates/tpl-clean-spark",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Template: Commercial Care (tpl-clean-pro)",
+      "url": "/templates/tpl-clean-pro",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Template: Eco Shine (tpl-clean-eco)",
+      "url": "/templates/tpl-clean-eco",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Template: Studio Folio (tpl-photo-lens)",
+      "url": "/templates/tpl-photo-lens",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Template: Storyteller Frames (tpl-photo-warm)",
+      "url": "/templates/tpl-photo-warm",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    },
+    {
+      "target": "Template: Commercial Lens (tpl-photo-commercial)",
+      "url": "/templates/tpl-photo-commercial",
+      "viewport": "1280x800",
+      "passesCount": 23,
+      "violationsCount": 0,
+      "criticalOrSeriousCount": 0,
+      "violations": []
+    }
+  ]
 }

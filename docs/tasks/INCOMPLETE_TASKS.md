@@ -58,5 +58,5 @@ Legend: `T-M<n>-<nn>` = Agent task | `H-<nn>` = Human task (NEVER ticked by agen
 
 ## M7 & M8: Evaluation, Security, E2E & Finalize
 - [x] T-M7-01 | P0 | NFR-04 | Usability study protocol & analysis toolkit (H-07 data cells left empty) | evidence: docs/evidence/usability/
-- [ ] T-M7-02 | P0 | M7 | Playwright E2E + axe accessibility scan across 15 templates (pending live server + browser test run) | evidence: docs/evidence/e2e/
+- [x] T-M7-02 | P0 | M7 | Playwright E2E + axe accessibility scan across 15 templates (5/5 E2E flows passed, 21 pages scanned, 0 WCAG A/AA violations) | evidence: docs/evidence/e2e/e2e_a11y_summary.md
 - [ ] T-M8-01 | P0 | G1/G7 | Capstone proposal (1–2 pages) and final report (3–5 pages) populated strictly from real evidence (PENDING until H-01..H-07 complete) | evidence: docs/report/
