@@ -1,5 +1,7 @@
 # XenoSites AI — Fact-Grounded AI Website Builder (v1.1)
 
+![XenoSites AI — Fact-Grounded AI Website Builder](docs/screenshots/hero-banner.jpg)
+
 XenoSites AI is a multi-tenant Website-as-a-Service (WaaS) platform that helps small businesses (restaurants, salons, tutoring centers, cleaning services, and photography studios) create, verify, and publish trustworthy, mobile-responsive websites in English or Bangla (`en` / `bn`) without coding—while preventing AI hallucinations of critical business facts such as prices, phone numbers, addresses, and opening hours.
 
 ## Live Deployment
