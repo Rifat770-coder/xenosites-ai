@@ -39,6 +39,168 @@ export default function EditorPage() {
   const [uploadTarget, setUploadTarget] = useState<"hero" | "gallery">("hero");
   const [uploading, setUploading] = useState(false);
   const [rollingBackId, setRollingBackId] = useState<string | null>(null);
+
+  function buildSuggestedItems(
+    sectionType: SiteConfig["itemsSection"]["type"],
+    neededCount: number,
+    existingCount: number
+  ) {
+    const pools: Record<
+      SiteConfig["itemsSection"]["type"],
+      { name: string; description: string; price: string }[]
+    > = {
+      menu: [
+        { name: "Signature Kacchi Biryani", description: "Basmati rice, tender mutton, saffron", price: "BDT 420" },
+        { name: "Beef Tehari", description: "Mustard oil spiced rice", price: "BDT 320" },
+        { name: "Chicken Roast Platter", description: "Polao with shahi roast", price: "BDT 350" },
+        { name: "Shahi Borhani", description: "Spiced yogurt drink", price: "BDT 90" },
+        { name: "Firni Dessert Cup", description: "Slow-simmered saffron milk", price: "BDT 110" },
+      ],
+      services: [
+        { name: "Signature Cut & Style", description: "Consultation, wash, trim & finish", price: "BDT 1,200" },
+        { name: "Organic Facial & Glow Care", description: "Deep cleansing skincare treatment", price: "BDT 2,500" },
+        { name: "Complete Deluxe Package", description: "Full pampering & care session", price: "BDT 4,200" },
+      ],
+      packages: [
+        { name: "Single Event Coverage", description: "2 photographers, 5 hours, 250 edited photos", price: "BDT 25,000" },
+        { name: "Full Wedding Story", description: "3 photographers, 2 events, printed album", price: "BDT 58,000" },
+      ],
+      courses: [
+        { name: "Foundation Batch", description: "Weekly live classes & practice sheets", price: "BDT 3,500" },
+        { name: "Exam Prep Intensive", description: "Mock tests & 1-on-1 doubt clearing", price: "BDT 4,500" },
+        { name: "Full Semester Track", description: "Complete syllabus with recordings", price: "BDT 6,000" },
+      ],
+    };
+    const pool = pools[sectionType] ?? pools.services;
+    const missing = Math.max(1, neededCount - existingCount);
+    return Array.from({ length: missing }, (_, i) => {
+      const tpl = pool[(existingCount + i) % pool.length];
+      return {
+        id: `item-fix-${Date.now()}-${i}`,
+        name: tpl.name,
+        description: tpl.description,
+        price: tpl.price,
+      };
+    });
+  }
+
+  function applyIssueFix(current: SiteConfig, issue: ValidationIssue): { updated: SiteConfig; note: string } {
+    let updated: SiteConfig = { ...current };
+    let note = `Fixed ${issue.code}.`;
+
+    if (issue.path === "schemaVersion") {
+      updated = { ...updated, schemaVersion: "1.1" };
+      note = "Updated draft to schema version 1.1.";
+    } else if (issue.path === "contact.phone" && issue.autoFixValue) {
+      updated = { ...updated, contact: { ...updated.contact, phone: issue.autoFixValue } };
+      note = `Restored verified intake phone (${issue.autoFixValue}).`;
+    } else if (issue.path === "contact.address" && issue.autoFixValue) {
+      updated = { ...updated, contact: { ...updated.contact, address: issue.autoFixValue } };
+      note = "Restored verified intake address.";
+    } else if (issue.path === "contact.hours" && issue.autoFixValue) {
+      updated = { ...updated, contact: { ...updated.contact, hours: issue.autoFixValue } };
+      note = "Restored verified opening hours.";
+    } else if (issue.path === "hero.ctaHref") {
+      updated = { ...updated, hero: { ...updated.hero, ctaHref: issue.autoFixValue || "#enquiry" } };
+      note = "Replaced unsafe CTA link with #enquiry.";
+    } else if (issue.path === "hero.imageAlt") {
+      updated = {
+        ...updated,
+        hero: {
+          ...updated.hero,
+          imageAlt: issue.autoFixValue || `${payload?.business.name ?? "Business"} featured showcase`,
+        },
+      };
+      note = "Added accessible alt text to hero image.";
+    } else if (issue.code === "FACT_PRICE_MISMATCH" && issue.autoFixValue) {
+      const parts = issue.path.split(".");
+      const itemId = parts[2];
+      updated = {
+        ...updated,
+        itemsSection: {
+          ...updated.itemsSection,
+          items: updated.itemsSection.items.map((it) =>
+            it.id === itemId ? { ...it, price: issue.autoFixValue! } : it
+          ),
+        },
+      };
+      note = `Restored verified intake price (${issue.autoFixValue}).`;
+    } else if (
+      issue.code === "MIN_MENU_ITEMS" ||
+      issue.code === "MIN_SERVICES_REQUIRED" ||
+      issue.code === "MIN_PACKAGES_REQUIRED"
+    ) {
+      const requiredCount =
+        issue.code === "MIN_MENU_ITEMS" ? 5 : issue.code === "MIN_SERVICES_REQUIRED" ? 3 : 2;
+      const added = buildSuggestedItems(
+        updated.itemsSection.type,
+        requiredCount,
+        updated.itemsSection.items.length
+      );
+      updated = {
+        ...updated,
+        itemsSection: {
+          ...updated.itemsSection,
+          items: [...updated.itemsSection.items, ...added],
+        },
+      };
+      setActiveSection("items");
+      note = `Added ${added.length} required ${updated.itemsSection.type} item(s). You can customize them in Items.`;
+    } else if (issue.code === "TEMPLATE_SECTION_INCOMPATIBLE" && payload) {
+      const allowedType = (["menu", "services", "courses", "packages"] as const).find((s) =>
+        payload.template.supportedSections.includes(s)
+      );
+      if (allowedType) {
+        updated = {
+          ...updated,
+          itemsSection: { ...updated.itemsSection, type: allowedType },
+        };
+        note = `Aligned section type to "${allowedType}" for ${payload.template.name}.`;
+      }
+    } else if (issue.code === "GALLERY_MISSING_ALT") {
+      const idx = Number(issue.path.split(".")[1]);
+      updated = {
+        ...updated,
+        gallery: updated.gallery.map((g, i) =>
+          i === idx
+            ? { ...g, alt: `${payload?.business.name ?? "Business"} gallery photo ${i + 1}` }
+            : g
+        ),
+      };
+      note = `Added alt text for gallery image ${idx + 1}.`;
+    } else if (issue.code === "ADVISORY_HERO_LENGTH") {
+      const raw = updated.hero.subheadline.trim();
+      let shortened = raw.slice(0, 117);
+      const lastSpace = shortened.lastIndexOf(" ");
+      if (lastSpace > 70) shortened = shortened.slice(0, lastSpace);
+      shortened = shortened.replace(/[,;:\s]+$/, "") + ".";
+      updated = { ...updated, hero: { ...updated.hero, subheadline: shortened } };
+      setActiveSection("hero");
+      note = `Shortened hero description to ${shortened.length} characters for clean 375px mobile fit.`;
+    }
+
+    return { updated, note };
+  }
+
+  async function handleAutoFix(issue: ValidationIssue) {
+    if (!config) return;
+    const { updated, note } = applyIssueFix(config, issue);
+    setConfig(updated);
+    await saveDraftRevision(updated, note);
+  }
+
+  async function handleFixAllIssues() {
+    if (!config || !validation || validation.issues.length === 0) return;
+    let updated: SiteConfig = { ...config };
+    for (const issue of validation.issues) {
+      updated = applyIssueFix(updated, issue).updated;
+    }
+    setConfig(updated);
+    await saveDraftRevision(
+      updated,
+      `Auto-fixed ${validation.issues.length} Quality Inspector issue(s).`
+    );
+  }
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [approving, setApproving] = useState(false);
@@ -103,24 +265,6 @@ export default function EditorPage() {
     } finally {
       setSaving(false);
     }
-  }
-
-  async function handleAutoFix(issue: ValidationIssue) {
-    if (!config || !issue.autoFixValue) return;
-    let updated: SiteConfig = { ...config };
-    if (issue.path === "contact.phone") {
-      updated = { ...updated, contact: { ...updated.contact, phone: issue.autoFixValue } };
-    } else if (issue.path === "contact.address") {
-      updated = { ...updated, contact: { ...updated.contact, address: issue.autoFixValue } };
-    } else if (issue.path === "contact.hours") {
-      updated = { ...updated, contact: { ...updated.contact, hours: issue.autoFixValue } };
-    } else if (issue.path === "hero.ctaHref") {
-      updated = { ...updated, hero: { ...updated.hero, ctaHref: issue.autoFixValue } };
-    } else if (issue.path === "hero.imageAlt") {
-      updated = { ...updated, hero: { ...updated.hero, imageAlt: issue.autoFixValue } };
-    }
-    setConfig(updated);
-    await saveDraftRevision(updated, `Restored verified intake value for ${issue.path}.`);
   }
 
   async function handleImageUpload(file: File | null) {
@@ -496,6 +640,125 @@ export default function EditorPage() {
                   }
                   className="px-gutter-sm py-gutter-xs border border-light-outline-variant rounded font-body text-body-md"
                 />
+
+                <div className="flex items-center justify-between pt-gutter-xs">
+                  <span className="font-label text-label-md text-light-on-surface">
+                    Items ({config.itemsSection.items.length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setConfig({
+                        ...config,
+                        itemsSection: {
+                          ...config.itemsSection,
+                          items: [
+                            ...config.itemsSection.items,
+                            {
+                              id: `item-${Date.now()}`,
+                              name: "New service / item",
+                              description: "Short description",
+                              price: "BDT 500",
+                            },
+                          ],
+                        },
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-gutter-sm py-1 rounded border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary font-label text-label-sm text-light-primary"
+                  >
+                    + Add item
+                  </button>
+                </div>
+
+                {config.itemsSection.items.length === 0 ? (
+                  <p className="font-body text-body-sm text-light-on-surface-variant p-gutter-sm rounded bg-light-surface-container-low">
+                    No items yet. Click &ldquo;+ Add item&rdquo; above or use Auto-fix in the
+                    Quality Inspector.
+                  </p>
+                ) : (
+                  <div className="flex flex-col gap-gutter-sm max-h-72 overflow-y-auto pr-1">
+                    {config.itemsSection.items.map((it, idx) => (
+                      <div
+                        key={it.id}
+                        className="p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-gutter-xs"
+                      >
+                        <div className="flex items-center justify-between gap-gutter-xs">
+                          <span className="font-label text-label-sm text-light-on-surface-variant">
+                            Item {idx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Remove item ${idx + 1}`}
+                            onClick={() =>
+                              setConfig({
+                                ...config,
+                                itemsSection: {
+                                  ...config.itemsSection,
+                                  items: config.itemsSection.items.filter((_, i) => i !== idx),
+                                },
+                              })
+                            }
+                            className="text-light-error hover:underline font-label text-label-sm"
+                          >
+                            Remove
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={it.name}
+                          placeholder="Item name"
+                          onChange={(e) =>
+                            setConfig({
+                              ...config,
+                              itemsSection: {
+                                ...config.itemsSection,
+                                items: config.itemsSection.items.map((row, i) =>
+                                  i === idx ? { ...row, name: e.target.value } : row
+                                ),
+                              },
+                            })
+                          }
+                          className="px-gutter-sm py-1 border border-light-outline-variant rounded bg-light-surface-container-lowest font-body text-body-sm"
+                        />
+                        <input
+                          type="text"
+                          value={it.description || ""}
+                          placeholder="Short description"
+                          onChange={(e) =>
+                            setConfig({
+                              ...config,
+                              itemsSection: {
+                                ...config.itemsSection,
+                                items: config.itemsSection.items.map((row, i) =>
+                                  i === idx ? { ...row, description: e.target.value } : row
+                                ),
+                              },
+                            })
+                          }
+                          className="px-gutter-sm py-1 border border-light-outline-variant rounded bg-light-surface-container-lowest font-body text-body-sm"
+                        />
+                        <input
+                          type="text"
+                          value={it.price}
+                          placeholder="Price (e.g. BDT 1,200)"
+                          onChange={(e) =>
+                            setConfig({
+                              ...config,
+                              itemsSection: {
+                                ...config.itemsSection,
+                                items: config.itemsSection.items.map((row, i) =>
+                                  i === idx ? { ...row, price: e.target.value } : row
+                                ),
+                              },
+                            })
+                          }
+                          className="px-gutter-sm py-1 border border-light-outline-variant rounded bg-light-surface-container-lowest font-body text-body-sm tabular-nums"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
                 <p className="font-body text-body-sm text-light-on-surface-variant">
                   Note: Changing prices away from intake facts triggers a Quality Inspector blocking
                   alert.
@@ -708,6 +971,24 @@ export default function EditorPage() {
               </span>
             </div>
 
+            {validation.issues.length > 0 && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleFixAllIssues}
+                className="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm bg-light-primary text-light-on-primary rounded font-label text-label-md hover:bg-light-primary-container disabled:opacity-50"
+              >
+                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                  auto_fix_high
+                </span>
+                <span>
+                  {saving
+                    ? "Applying fixes..."
+                    : `Auto-fix all (${validation.issues.length})`}
+                </span>
+              </button>
+            )}
+
             {blockingIssues.length === 0 && (
               <div className="bg-success-container/60 border border-success rounded-md p-gutter-md flex items-center gap-gutter-sm text-on-success-container">
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">
@@ -735,16 +1016,14 @@ export default function EditorPage() {
                 </div>
                 <p className="font-body text-body-md text-light-on-surface">{issue.message}</p>
                 <div className="flex flex-wrap gap-gutter-xs">
-                  {issue.autoFixValue && (
-                    <button
-                      type="button"
-                      disabled={saving}
-                      onClick={() => handleAutoFix(issue)}
-                      className="px-gutter-md py-gutter-xs bg-light-primary text-light-on-primary rounded font-label text-label-md hover:bg-light-primary-container"
-                    >
-                      Restore intake value
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => handleAutoFix(issue)}
+                    className="px-gutter-md py-gutter-xs bg-light-primary text-light-on-primary rounded font-label text-label-md hover:bg-light-primary-container disabled:opacity-50"
+                  >
+                    {issue.autoFixValue ? "Restore intake value" : "Auto-fix issue"}
+                  </button>
                   <button
                     type="button"
                     onClick={() =>
@@ -781,6 +1060,31 @@ export default function EditorPage() {
                 <p className="font-body text-body-sm text-light-on-surface-variant">
                   {issue.message}
                 </p>
+                <div className="flex flex-wrap gap-gutter-xs pt-1">
+                  <button
+                    type="button"
+                    disabled={saving}
+                    onClick={() => handleAutoFix(issue)}
+                    className="px-gutter-sm py-gutter-xs bg-light-primary text-light-on-primary rounded font-label text-label-sm hover:bg-light-primary-container disabled:opacity-50"
+                  >
+                    Auto-fix suggestion
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveSection(
+                        issue.section === "hero"
+                          ? "hero"
+                          : issue.section === "gallery"
+                            ? "media"
+                            : "items"
+                      )
+                    }
+                    className="px-gutter-sm py-gutter-xs border border-light-outline-variant bg-light-surface-container-lowest rounded font-label text-label-sm"
+                  >
+                    Jump to section
+                  </button>
+                </div>
               </article>
             ))}
           </div>
