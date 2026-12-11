@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timezone
 from fastapi import Depends, FastAPI, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -44,6 +45,30 @@ class WebsiteCreate(BaseModel):
     template_id: str
     slug: str = Field(min_length=3, max_length=80)
     locale: str = Field(default="en", pattern="^(en|bn)$")
+
+
+class PublicSnapshotUpsert(BaseModel):
+    config: dict
+    layoutStyle: str = Field(default="editorial")
+
+
+_snapshot_memory_store: dict[str, dict] = {}
+
+
+def _ensure_snapshot_table(db: Session) -> None:
+    db.execute(
+        text(
+            """
+            CREATE TABLE IF NOT EXISTS public_site_snapshots (
+                slug VARCHAR(120) PRIMARY KEY,
+                layout_style VARCHAR(32) NOT NULL DEFAULT 'editorial',
+                config_json TEXT NOT NULL,
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )
+            """
+        )
+    )
+    db.commit()
 
 
 @app.get("/health")
@@ -160,3 +185,90 @@ def admin_analytics(
         "published_sites": published_sites,
         "generation_failures": failed_jobs,
     }
+
+
+@app.put("/api/v1/public-snapshots/{slug}")
+def upsert_public_snapshot(
+    slug: str,
+    payload: PublicSnapshotUpsert,
+    db: Session = Depends(get_db),
+) -> dict:
+    clean_slug = slug.strip().lower()
+    record = {
+        "slug": clean_slug,
+        "layoutStyle": payload.layoutStyle,
+        "config": payload.config,
+        "updatedAt": datetime.now(timezone.utc).isoformat(),
+    }
+    _snapshot_memory_store[clean_slug] = record
+    try:
+        _ensure_snapshot_table(db)
+        db.execute(
+            text(
+                """
+                INSERT INTO public_site_snapshots (slug, layout_style, config_json, updated_at)
+                VALUES (:slug, :layout_style, :config_json, NOW())
+                ON CONFLICT (slug) DO UPDATE SET
+                    layout_style = EXCLUDED.layout_style,
+                    config_json = EXCLUDED.config_json,
+                    updated_at = NOW()
+                """
+            ),
+            {
+                "slug": clean_slug,
+                "layout_style": payload.layoutStyle,
+                "config_json": json.dumps(payload.config),
+            },
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+    return {"status": "saved", "slug": clean_slug}
+
+
+@app.get("/api/v1/public-snapshots/{slug}")
+def get_public_snapshot(
+    slug: str,
+    db: Session = Depends(get_db),
+) -> dict:
+    clean_slug = slug.strip().lower()
+    if clean_slug in _snapshot_memory_store:
+        return _snapshot_memory_store[clean_slug]
+    try:
+        _ensure_snapshot_table(db)
+        row = db.execute(
+            text(
+                "SELECT slug, layout_style, config_json FROM public_site_snapshots WHERE slug = :slug"
+            ),
+            {"slug": clean_slug},
+        ).fetchone()
+        if row:
+            record = {
+                "slug": row[0],
+                "layoutStyle": row[1],
+                "config": json.loads(row[2]),
+            }
+            _snapshot_memory_store[clean_slug] = record
+            return record
+    except Exception:
+        db.rollback()
+    raise AppError(404, "SNAPSHOT_NOT_FOUND", "Published site snapshot not found.")
+
+
+@app.delete("/api/v1/public-snapshots/{slug}")
+def delete_public_snapshot(
+    slug: str,
+    db: Session = Depends(get_db),
+) -> dict:
+    clean_slug = slug.strip().lower()
+    _snapshot_memory_store.pop(clean_slug, None)
+    try:
+        _ensure_snapshot_table(db)
+        db.execute(
+            text("DELETE FROM public_site_snapshots WHERE slug = :slug"),
+            {"slug": clean_slug},
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+    return {"status": "deleted", "slug": clean_slug}

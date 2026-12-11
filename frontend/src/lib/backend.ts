@@ -105,3 +105,65 @@ export async function backendFetch(
     cache: "no-store",
   });
 }
+
+export interface RemotePublishedSnapshot {
+  slug: string;
+  layoutStyle: "editorial" | "grid" | "cards";
+  config: import("./types").SiteConfig;
+}
+
+export async function syncPublishedSnapshot(
+  slug: string,
+  config: import("./types").SiteConfig,
+  layoutStyle: "editorial" | "grid" | "cards" = "editorial"
+): Promise<boolean> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await backendFetch(`/api/v1/public-snapshots/${encodeURIComponent(slug)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ config, layoutStyle }),
+      signal: controller.signal,
+    });
+    return res.ok;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function fetchPublishedSnapshot(
+  slug: string
+): Promise<RemotePublishedSnapshot | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await backendFetch(`/api/v1/public-snapshots/${encodeURIComponent(slug)}`, {
+      method: "GET",
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    return (await res.json()) as RemotePublishedSnapshot;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function deletePublishedSnapshot(slug: string): Promise<void> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    await backendFetch(`/api/v1/public-snapshots/${encodeURIComponent(slug)}`, {
+      method: "DELETE",
+      signal: controller.signal,
+    });
+  } catch {
+    // Non-fatal if backend is unreachable
+  } finally {
+    clearTimeout(timer);
+  }
+}

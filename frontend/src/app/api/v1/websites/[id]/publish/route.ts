@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiError, getSessionPayload } from "@/lib/auth";
 import { inspectWebsiteVersion } from "@/lib/ai/inspector";
+import { syncPublishedSnapshot } from "@/lib/backend";
 import { getActiveSubscriptionForOwner, readDb, writeDb } from "@/lib/store";
 import { PLAN_CATALOG } from "@/lib/types";
 
@@ -95,12 +96,13 @@ export async function POST(
     );
   }
 
-  // 6. Atomic publish pointer update
+  // 6. Atomic publish pointer update + persistent backend snapshot sync (for Vercel serverless)
   website.publishedVersionId = target.id;
   website.isPublished = true;
   website.currentStep = 5;
   website.updatedAt = new Date().toISOString();
   writeDb(db);
+  await syncPublishedSnapshot(website.slug, target.config, template.layoutStyle);
 
   return NextResponse.json({
     website,

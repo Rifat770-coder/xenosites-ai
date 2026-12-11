@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { apiError, getSessionPayload } from "@/lib/auth";
+import { deletePublishedSnapshot } from "@/lib/backend";
 import { readDb, writeDb } from "@/lib/store";
 
 export async function POST(
@@ -20,6 +21,7 @@ export async function POST(
   website.isPublished = false;
   website.updatedAt = new Date().toISOString();
   writeDb(db);
+  await deletePublishedSnapshot(website.slug);
 
   return NextResponse.json({ website });
 }
