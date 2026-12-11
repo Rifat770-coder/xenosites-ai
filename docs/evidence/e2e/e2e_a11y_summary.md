@@ -1,6 +1,6 @@
 # XenoSites AI — Playwright E2E & Accessibility (`axe-core`) Evidence
 
-- **Generated At:** 2026-12-11T15:07:40.198Z
+- **Generated At:** 2026-12-11T15:39:58.611Z
 - **Accessibility Standard:** WCAG 2.0/2.1 Level A & AA (axe-core)
 - **Templates Scanned:** 15/15 (Desktop 1280×800 + Mobile 375×812 overflow check)
 - **Total Pages Scanned:** 21
