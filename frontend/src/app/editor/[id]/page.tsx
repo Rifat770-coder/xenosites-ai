@@ -32,11 +32,13 @@ export default function EditorPage() {
   const [validation, setValidation] = useState<ValidationResult | null>(null);
   const [viewport, setViewport] = useState<"desktop" | "mobile">("desktop");
   const [activeSection, setActiveSection] = useState<
-    "hero" | "about" | "items" | "contact" | "media" | "palette" | "history"
+    "hero" | "about" | "items" | "contact" | "media" | "palette" | "seo" | "history"
   >("hero");
   const [uploadAlt, setUploadAlt] = useState("");
   const [uploadRights, setUploadRights] = useState(true);
   const [uploadTarget, setUploadTarget] = useState<"hero" | "gallery">("hero");
+  const [galleryUrlInput, setGalleryUrlInput] = useState("");
+  const [galleryAltInput, setGalleryAltInput] = useState("");
   const [uploading, setUploading] = useState(false);
   const [rollingBackId, setRollingBackId] = useState<string | null>(null);
 
@@ -533,8 +535,9 @@ export default function EditorPage() {
                   hasContactBlocking ? "error" : "check_circle",
                   hasContactBlocking ? "text-light-error" : "text-success",
                 ],
-                ["media", "Upload Media", "add_photo_alternate", "text-light-primary"],
-                ["palette", "Theme Colors", "palette", "text-light-primary"],
+                ["media", `Media & Gallery (${config.gallery.length})`, "add_photo_alternate", "text-light-primary"],
+                ["palette", "Theme & Style", "palette", "text-light-primary"],
+                ["seo", "SEO & Meta", "search", "text-light-primary"],
                 ["history", `History (${payload.versions.length})`, "history", "text-light-primary"],
               ] as const
             ).map(([key, label, icon, color]) => (
@@ -572,7 +575,18 @@ export default function EditorPage() {
                   />
                 </div>
                 <div className="flex flex-col gap-gutter-xs">
-                  <label className="font-label text-label-md">Subheadline</label>
+                  <div className="flex items-center justify-between">
+                    <label className="font-label text-label-md">Subheadline</label>
+                    <span
+                      className={`font-mono text-mono-sm tabular-nums ${
+                        config.hero.subheadline.length > 120
+                          ? "text-warning"
+                          : "text-light-on-surface-variant"
+                      }`}
+                    >
+                      {config.hero.subheadline.length}/120
+                    </span>
+                  </div>
                   <textarea
                     rows={3}
                     value={config.hero.subheadline}
@@ -594,6 +608,42 @@ export default function EditorPage() {
                       setConfig({ ...config, hero: { ...config.hero, ctaLabel: e.target.value } })
                     }
                     className="px-gutter-sm py-gutter-xs border border-light-outline-variant rounded font-body text-body-md"
+                  />
+                </div>
+                <div className="flex flex-col gap-gutter-xs">
+                  <label className="font-label text-label-md">CTA Button Link</label>
+                  <input
+                    type="text"
+                    value={config.hero.ctaHref}
+                    placeholder="#items, #enquiry, https://..."
+                    onChange={(e) =>
+                      setConfig({ ...config, hero: { ...config.hero, ctaHref: e.target.value } })
+                    }
+                    className="px-gutter-sm py-gutter-xs border border-light-outline-variant rounded font-mono text-mono-sm"
+                  />
+                </div>
+                <div className="flex flex-col gap-gutter-xs">
+                  <label className="font-label text-label-md">Hero Image URL</label>
+                  <input
+                    type="url"
+                    value={config.hero.imageUrl}
+                    placeholder="https://..."
+                    onChange={(e) =>
+                      setConfig({ ...config, hero: { ...config.hero, imageUrl: e.target.value } })
+                    }
+                    className="px-gutter-sm py-gutter-xs border border-light-outline-variant rounded font-body text-body-sm"
+                  />
+                </div>
+                <div className="flex flex-col gap-gutter-xs">
+                  <label className="font-label text-label-md">Hero Image Alt Text</label>
+                  <input
+                    type="text"
+                    value={config.hero.imageAlt}
+                    placeholder="Accessible description of hero photo"
+                    onChange={(e) =>
+                      setConfig({ ...config, hero: { ...config.hero, imageAlt: e.target.value } })
+                    }
+                    className="px-gutter-sm py-gutter-xs border border-light-outline-variant rounded font-body text-body-sm"
                   />
                 </div>
               </>
@@ -639,6 +689,19 @@ export default function EditorPage() {
                     })
                   }
                   className="px-gutter-sm py-gutter-xs border border-light-outline-variant rounded font-body text-body-md"
+                />
+                <label className="font-label text-label-md">Section Subtitle</label>
+                <input
+                  type="text"
+                  value={config.itemsSection.subtitle}
+                  placeholder="Short subtitle or hours note"
+                  onChange={(e) =>
+                    setConfig({
+                      ...config,
+                      itemsSection: { ...config.itemsSection, subtitle: e.target.value },
+                    })
+                  }
+                  className="px-gutter-sm py-gutter-xs border border-light-outline-variant rounded font-body text-body-sm"
                 />
 
                 <div className="flex items-center justify-between pt-gutter-xs">
@@ -686,22 +749,58 @@ export default function EditorPage() {
                           <span className="font-label text-label-sm text-light-on-surface-variant">
                             Item {idx + 1}
                           </span>
-                          <button
-                            type="button"
-                            aria-label={`Remove item ${idx + 1}`}
-                            onClick={() =>
-                              setConfig({
-                                ...config,
-                                itemsSection: {
-                                  ...config.itemsSection,
-                                  items: config.itemsSection.items.filter((_, i) => i !== idx),
-                                },
-                              })
-                            }
-                            className="text-light-error hover:underline font-label text-label-sm"
-                          >
-                            Remove
-                          </button>
+                          <div className="flex items-center gap-gutter-xs">
+                            {idx > 0 && (
+                              <button
+                                type="button"
+                                aria-label={`Move item ${idx + 1} up`}
+                                onClick={() => {
+                                  const next = [...config.itemsSection.items];
+                                  [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                                  setConfig({
+                                    ...config,
+                                    itemsSection: { ...config.itemsSection, items: next },
+                                  });
+                                }}
+                                className="px-1 text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm"
+                              >
+                                ↑
+                              </button>
+                            )}
+                            {idx < config.itemsSection.items.length - 1 && (
+                              <button
+                                type="button"
+                                aria-label={`Move item ${idx + 1} down`}
+                                onClick={() => {
+                                  const next = [...config.itemsSection.items];
+                                  [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                                  setConfig({
+                                    ...config,
+                                    itemsSection: { ...config.itemsSection, items: next },
+                                  });
+                                }}
+                                className="px-1 text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm"
+                              >
+                                ↓
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              aria-label={`Remove item ${idx + 1}`}
+                              onClick={() =>
+                                setConfig({
+                                  ...config,
+                                  itemsSection: {
+                                    ...config.itemsSection,
+                                    items: config.itemsSection.items.filter((_, i) => i !== idx),
+                                  },
+                                })
+                              }
+                              className="text-light-error hover:underline font-label text-label-sm"
+                            >
+                              Remove
+                            </button>
+                          </div>
                         </div>
                         <input
                           type="text"
@@ -737,23 +836,42 @@ export default function EditorPage() {
                           }
                           className="px-gutter-sm py-1 border border-light-outline-variant rounded bg-light-surface-container-lowest font-body text-body-sm"
                         />
-                        <input
-                          type="text"
-                          value={it.price}
-                          placeholder="Price (e.g. BDT 1,200)"
-                          onChange={(e) =>
-                            setConfig({
-                              ...config,
-                              itemsSection: {
-                                ...config.itemsSection,
-                                items: config.itemsSection.items.map((row, i) =>
-                                  i === idx ? { ...row, price: e.target.value } : row
-                                ),
-                              },
-                            })
-                          }
-                          className="px-gutter-sm py-1 border border-light-outline-variant rounded bg-light-surface-container-lowest font-body text-body-sm tabular-nums"
-                        />
+                        <div className="grid grid-cols-2 gap-gutter-xs">
+                          <input
+                            type="text"
+                            value={it.price}
+                            placeholder="Price (e.g. BDT 1,200)"
+                            onChange={(e) =>
+                              setConfig({
+                                ...config,
+                                itemsSection: {
+                                  ...config.itemsSection,
+                                  items: config.itemsSection.items.map((row, i) =>
+                                    i === idx ? { ...row, price: e.target.value } : row
+                                  ),
+                                },
+                              })
+                            }
+                            className="px-gutter-sm py-1 border border-light-outline-variant rounded bg-light-surface-container-lowest font-body text-body-sm tabular-nums"
+                          />
+                          <input
+                            type="text"
+                            value={it.duration || ""}
+                            placeholder="Duration (optional)"
+                            onChange={(e) =>
+                              setConfig({
+                                ...config,
+                                itemsSection: {
+                                  ...config.itemsSection,
+                                  items: config.itemsSection.items.map((row, i) =>
+                                    i === idx ? { ...row, duration: e.target.value } : row
+                                  ),
+                                },
+                              })
+                            }
+                            className="px-gutter-sm py-1 border border-light-outline-variant rounded bg-light-surface-container-lowest font-body text-body-sm"
+                          />
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -768,6 +886,20 @@ export default function EditorPage() {
 
             {activeSection === "contact" && (
               <>
+                <div className="flex flex-col gap-gutter-xs">
+                  <label className="font-label text-label-md">Section Heading</label>
+                  <input
+                    type="text"
+                    value={config.contact.heading}
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        contact: { ...config.contact, heading: e.target.value },
+                      })
+                    }
+                    className="px-gutter-sm py-gutter-xs border border-light-outline-variant rounded font-body text-body-md"
+                  />
+                </div>
                 <div className="flex flex-col gap-gutter-xs">
                   <label className="font-label text-label-md">Phone</label>
                   <input
@@ -808,6 +940,36 @@ export default function EditorPage() {
                       setConfig({
                         ...config,
                         contact: { ...config.contact, hours: e.target.value },
+                      })
+                    }
+                    className="px-gutter-sm py-gutter-xs border border-light-outline-variant rounded font-body text-body-md"
+                  />
+                </div>
+                <div className="flex flex-col gap-gutter-xs">
+                  <label className="font-label text-label-md">Email (optional)</label>
+                  <input
+                    type="email"
+                    value={config.contact.email || ""}
+                    placeholder="hello@yourbusiness.com"
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        contact: { ...config.contact, email: e.target.value },
+                      })
+                    }
+                    className="px-gutter-sm py-gutter-xs border border-light-outline-variant rounded font-body text-body-md"
+                  />
+                </div>
+                <div className="flex flex-col gap-gutter-xs">
+                  <label className="font-label text-label-md">Service Areas (optional)</label>
+                  <input
+                    type="text"
+                    value={config.contact.serviceAreas || ""}
+                    placeholder="Gulshan, Banani, Dhanmondi"
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        contact: { ...config.contact, serviceAreas: e.target.value },
                       })
                     }
                     className="px-gutter-sm py-gutter-xs border border-light-outline-variant rounded font-body text-body-md"
@@ -863,6 +1025,100 @@ export default function EditorPage() {
                 <p className="font-body text-body-sm text-light-on-surface-variant">
                   Max 5 MB. Magic-byte verified; SVG and executables are rejected server-side.
                 </p>
+
+                {/* Add Gallery Photo by URL */}
+                <div className="pt-gutter-sm border-t border-light-outline-variant flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-md">Add gallery photo by URL</span>
+                  <input
+                    type="url"
+                    value={galleryUrlInput}
+                    onChange={(e) => setGalleryUrlInput(e.target.value)}
+                    placeholder="https://images.unsplash.com/..."
+                    className="px-gutter-sm py-1 border border-light-outline-variant rounded font-body text-body-sm"
+                  />
+                  <input
+                    type="text"
+                    value={galleryAltInput}
+                    onChange={(e) => setGalleryAltInput(e.target.value)}
+                    placeholder="Alt text description"
+                    className="px-gutter-sm py-1 border border-light-outline-variant rounded font-body text-body-sm"
+                  />
+                  <button
+                    type="button"
+                    disabled={!galleryUrlInput.trim()}
+                    onClick={() => {
+                      const url = galleryUrlInput.trim();
+                      if (!url) return;
+                      setConfig({
+                        ...config,
+                        gallery: [
+                          ...config.gallery,
+                          {
+                            id: `gal-${Date.now()}`,
+                            url,
+                            alt: galleryAltInput.trim() || `${config.hero.headline} gallery photo`,
+                            rightsConfirmed: true,
+                          },
+                        ],
+                      });
+                      setGalleryUrlInput("");
+                      setGalleryAltInput("");
+                    }}
+                    className="self-start px-gutter-sm py-1 rounded border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary font-label text-label-sm text-light-primary disabled:opacity-50"
+                  >
+                    + Add to gallery
+                  </button>
+                </div>
+
+                {/* Existing Gallery Manager */}
+                {config.gallery.length > 0 && (
+                  <div className="pt-gutter-sm border-t border-light-outline-variant flex flex-col gap-gutter-xs">
+                    <span className="font-label text-label-md">
+                      Gallery photos ({config.gallery.length})
+                    </span>
+                    <div className="flex flex-col gap-gutter-xs max-h-56 overflow-y-auto pr-1">
+                      {config.gallery.map((img, idx) => (
+                        <div
+                          key={img.id}
+                          className="p-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low flex items-center gap-gutter-xs"
+                        >
+                          <img
+                            src={img.url}
+                            alt={img.alt || `Gallery ${idx + 1}`}
+                            className="w-10 h-10 object-cover rounded shrink-0"
+                          />
+                          <input
+                            type="text"
+                            value={img.alt}
+                            placeholder="Alt text"
+                            onChange={(e) =>
+                              setConfig({
+                                ...config,
+                                gallery: config.gallery.map((g, i) =>
+                                  i === idx ? { ...g, alt: e.target.value } : g
+                                ),
+                              })
+                            }
+                            className="flex-1 min-w-0 px-2 py-1 border border-light-outline-variant rounded bg-light-surface-container-lowest font-body text-body-sm"
+                          />
+                          <button
+                            type="button"
+                            aria-label={`Delete gallery photo ${idx + 1}`}
+                            onClick={() =>
+                              setConfig({
+                                ...config,
+                                gallery: config.gallery.filter((_, i) => i !== idx),
+                              })
+                            }
+                            className="text-light-error font-label text-label-sm px-1 hover:underline shrink-0"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -911,25 +1167,167 @@ export default function EditorPage() {
             )}
 
             {activeSection === "palette" && (
-              <div className="flex flex-col gap-gutter-sm">
-                <label className="font-label text-label-md">Primary Brand Color</label>
-                <div className="flex items-center gap-gutter-sm">
-                  {["#005C55", "#0F766E", "#7F4025", "#181C1C", "#15803D"].map((hex) => (
-                    <button
-                      key={hex}
-                      type="button"
-                      aria-label={`Select color ${hex}`}
-                      onClick={() =>
-                        setConfig({ ...config, palette: { ...config.palette, primary: hex } })
-                      }
-                      className={`w-8 h-8 rounded-full border-2 ${
-                        config.palette.primary === hex
-                          ? "border-light-on-surface scale-110"
-                          : "border-transparent"
-                      }`}
-                      style={{ backgroundColor: hex }}
-                    />
+              <div className="flex flex-col gap-gutter-md">
+                {/* One-Click Theme Presets */}
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-md">Theme Presets</span>
+                  <div className="grid grid-cols-2 gap-gutter-xs">
+                    {[
+                      {
+                        name: "Emerald",
+                        palette: {
+                          primary: "#005C55",
+                          accent: "#7F4025",
+                          surface: "#F7FAF8",
+                          heroBg: "#1F2927",
+                          heroText: "#F2F6F5",
+                        },
+                      },
+                      {
+                        name: "Terracotta",
+                        palette: {
+                          primary: "#9A3412",
+                          accent: "#B45309",
+                          surface: "#FFFBF7",
+                          heroBg: "#2B1E19",
+                          heroText: "#FEF3E7",
+                        },
+                      },
+                      {
+                        name: "Royal Indigo",
+                        palette: {
+                          primary: "#3730A3",
+                          accent: "#0F766E",
+                          surface: "#F8FAFC",
+                          heroBg: "#1E1B4B",
+                          heroText: "#EEF2FF",
+                        },
+                      },
+                      {
+                        name: "Rose Atelier",
+                        palette: {
+                          primary: "#9D174D",
+                          accent: "#7C2D12",
+                          surface: "#FFF9FB",
+                          heroBg: "#2E1522",
+                          heroText: "#FDF2F8",
+                        },
+                      },
+                    ].map((preset) => (
+                      <button
+                        key={preset.name}
+                        type="button"
+                        onClick={() => setConfig({ ...config, palette: preset.palette })}
+                        className="flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary font-label text-label-sm text-light-on-surface"
+                      >
+                        <span
+                          className="w-3.5 h-3.5 rounded-full shrink-0"
+                          style={{ backgroundColor: preset.palette.primary }}
+                        />
+                        <span
+                          className="w-3.5 h-3.5 rounded-full shrink-0"
+                          style={{ backgroundColor: preset.palette.accent }}
+                        />
+                        <span className="truncate">{preset.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Custom Color Pickers */}
+                <div className="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-light-outline-variant">
+                  <span className="font-label text-label-md">Custom Palette</span>
+                  {(
+                    [
+                      ["primary", "Primary Button"],
+                      ["accent", "Accent Badge"],
+                      ["surface", "Page Background"],
+                      ["heroBg", "Hero Background"],
+                      ["heroText", "Hero Text"],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <label
+                      key={key}
+                      className="flex items-center justify-between gap-gutter-sm py-0.5"
+                    >
+                      <span className="font-body text-body-sm text-light-on-surface">{label}</span>
+                      <div className="flex items-center gap-gutter-xs">
+                        <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                          {config.palette[key]}
+                        </span>
+                        <input
+                          type="color"
+                          value={config.palette[key]}
+                          onChange={(e) =>
+                            setConfig({
+                              ...config,
+                              palette: { ...config.palette, [key]: e.target.value },
+                            })
+                          }
+                          className="w-7 h-7 rounded cursor-pointer border border-light-outline-variant"
+                        />
+                      </div>
+                    </label>
                   ))}
+                </div>
+
+                {/* Site Language Switcher */}
+                <div className="flex flex-col gap-gutter-xs pt-gutter-sm border-t border-light-outline-variant">
+                  <label className="font-label text-label-md">Site Language</label>
+                  <select
+                    value={config.locale}
+                    onChange={(e) =>
+                      setConfig({ ...config, locale: e.target.value as "en" | "bn" })
+                    }
+                    className="px-gutter-sm py-gutter-xs border border-light-outline-variant rounded font-body text-body-md"
+                  >
+                    <option value="en">English (en)</option>
+                    <option value="bn">বাংলা (bn)</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
+            {activeSection === "seo" && (
+              <div className="flex flex-col gap-gutter-sm">
+                <div className="flex flex-col gap-gutter-xs">
+                  <label className="font-label text-label-md">SEO Page Title</label>
+                  <input
+                    type="text"
+                    value={config.seo.title}
+                    onChange={(e) =>
+                      setConfig({ ...config, seo: { ...config.seo, title: e.target.value } })
+                    }
+                    className="px-gutter-sm py-gutter-xs border border-light-outline-variant rounded font-body text-body-md"
+                  />
+                </div>
+                <div className="flex flex-col gap-gutter-xs">
+                  <label className="font-label text-label-md">Meta Description</label>
+                  <textarea
+                    rows={3}
+                    value={config.seo.description}
+                    onChange={(e) =>
+                      setConfig({
+                        ...config,
+                        seo: { ...config.seo, description: e.target.value },
+                      })
+                    }
+                    className="px-gutter-sm py-gutter-xs border border-light-outline-variant rounded font-body text-body-md"
+                  />
+                </div>
+                <div className="p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-1">
+                  <span className="font-label text-label-sm text-light-on-surface-variant">
+                    Search Preview
+                  </span>
+                  <span className="font-label text-label-md text-light-primary truncate">
+                    {config.seo.title || config.hero.headline}
+                  </span>
+                  <span className="font-mono text-mono-sm text-on-success-container truncate">
+                    xenosites-ai.vercel.app/s/{payload.website.slug}
+                  </span>
+                  <span className="font-body text-body-sm text-light-on-surface-variant line-clamp-2">
+                    {config.seo.description || config.hero.subheadline}
+                  </span>
                 </div>
               </div>
             )}
