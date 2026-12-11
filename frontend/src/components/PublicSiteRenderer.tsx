@@ -30,6 +30,81 @@ export function PublicSiteRenderer({
   const safeCtaHref = isSafeHref(config.hero.ctaHref) ? config.hero.ctaHref : "#enquiry";
   const isBn = config.locale === "bn";
 
+  const activeLayout = config.designStyle?.layout ?? layoutStyle;
+  const inferredFontPair: "modern" | "serif" | "bold" =
+    config.designStyle?.fontPair ??
+    (config.itemsSection.type === "packages" ||
+    config.templateSlug.includes("salon") ||
+    config.templateSlug.includes("atelier") ||
+    config.templateSlug.includes("storyteller")
+      ? "serif"
+      : config.itemsSection.type === "menu" && activeLayout !== "grid"
+        ? "bold"
+        : "modern");
+
+  const headingFontClass =
+    inferredFontPair === "serif"
+      ? "font-serif tracking-tight"
+      : inferredFontPair === "bold"
+        ? "font-display tracking-tighter font-extrabold"
+        : "font-headline tracking-tight";
+
+  const showTrustBar = config.designStyle?.showTrustBar !== false;
+  const showGallery = config.designStyle?.showGallery !== false && config.gallery.length > 0;
+  const isPortfolioFirst = config.itemsSection.type === "packages";
+
+  const gallerySection = showGallery ? (
+    <section
+      id="sec-gallery"
+      className="px-gutter-lg max-w-5xl w-full mx-auto flex flex-col gap-gutter-md"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-gutter-sm">
+        <h2 className={`${headingFontClass} text-headline-md text-light-on-surface`}>
+          {isPortfolioFirst
+            ? isBn
+              ? "নির্বাচিত পোর্টফোলিও"
+              : "Selected Works"
+            : isBn
+              ? "গ্যালারি"
+              : "Gallery"}
+        </h2>
+        <span className="font-mono text-mono-sm text-light-on-surface-variant">
+          {String(config.gallery.length).padStart(2, "0")} {isBn ? "টি ছবি" : "frames"}
+        </span>
+      </div>
+      <div
+        className={`grid gap-gutter-md ${
+          isPortfolioFirst ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" : "grid-cols-2 sm:grid-cols-3"
+        }`}
+      >
+        {config.gallery.map((img, idx) => (
+          <figure
+            key={img.id}
+            className="group overflow-hidden rounded-xl border border-light-outline-variant bg-light-surface-container-lowest shadow-sm"
+          >
+            <img
+              src={img.url}
+              alt={img.alt || config.hero.headline}
+              className={`w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
+                isPortfolioFirst ? "h-56" : "h-40"
+              }`}
+            />
+            {isPortfolioFirst && (
+              <figcaption className="px-gutter-md py-gutter-xs flex items-center justify-between gap-gutter-xs border-t border-light-outline-variant">
+                <span className="font-body text-body-sm text-light-on-surface truncate">
+                  {img.alt || `${config.hero.headline} #${idx + 1}`}
+                </span>
+                <span className="font-mono text-mono-sm text-light-on-surface-variant shrink-0">
+                  {String(idx + 1).padStart(2, "0")}
+                </span>
+              </figcaption>
+            )}
+          </figure>
+        ))}
+      </div>
+    </section>
+  ) : null;
+
   async function handleEnquiry(e: FormEvent) {
     e.preventDefault();
     if (isPreview) return;
@@ -115,7 +190,7 @@ export function PublicSiteRenderer({
 
       <main className="flex-1 flex flex-col gap-gutter-xl">
         {/* Hero Section — Distinct visual layout per template layoutStyle */}
-        {layoutStyle === "editorial" ? (
+        {activeLayout === "editorial" ? (
           <section
             id="sec-hero"
             style={{
@@ -131,10 +206,10 @@ export function PublicSiteRenderer({
                 >
                   {isBn ? "যাচাইকৃত স্থানীয় ব্যবসা" : "Verified Local Business"}
                 </span>
-                <h1 className="font-display text-display-lg-mobile sm:text-headline-lg text-balance">
+                <h1 className={`${headingFontClass} text-display-lg-mobile sm:text-headline-lg text-balance`}>
                   {config.hero.headline}
                 </h1>
-                <p className="font-body text-body-md opacity-95 max-w-xl">
+                <p className="font-body text-body-md opacity-95 max-w-xl leading-relaxed">
                   {config.hero.subheadline}
                 </p>
                 <div className="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
@@ -166,16 +241,16 @@ export function PublicSiteRenderer({
                   <img
                     src={config.hero.imageUrl}
                     alt={config.hero.imageAlt || config.hero.headline}
-                    className="w-full h-56 sm:h-72 object-cover rounded-xl shadow-lg border border-white/15"
+                    className="w-full h-56 sm:h-72 object-cover rounded-2xl shadow-xl border border-white/15"
                   />
                 </div>
               )}
             </div>
           </section>
-        ) : layoutStyle === "cards" ? (
+        ) : activeLayout === "cards" ? (
           <section id="sec-hero" className="px-gutter-lg pt-gutter-lg max-w-5xl w-full mx-auto">
             <div
-              className="rounded-2xl overflow-hidden shadow-md border border-light-outline-variant"
+              className="rounded-2xl overflow-hidden shadow-lg border border-light-outline-variant"
               style={{
                 backgroundColor: config.palette.heroBg,
                 color: config.palette.heroText,
@@ -185,7 +260,7 @@ export function PublicSiteRenderer({
                 <img
                   src={config.hero.imageUrl}
                   alt={config.hero.imageAlt || config.hero.headline}
-                  className="w-full h-52 sm:h-64 object-cover"
+                  className="w-full h-56 sm:h-72 object-cover"
                 />
               )}
               <div className="p-gutter-lg sm:p-gutter-xl flex flex-col items-center text-center gap-gutter-sm">
@@ -195,10 +270,10 @@ export function PublicSiteRenderer({
                 >
                   {config.itemsSection.heading}
                 </span>
-                <h1 className="font-display text-display-lg-mobile sm:text-headline-lg text-balance max-w-2xl">
+                <h1 className={`${headingFontClass} text-display-lg-mobile sm:text-headline-lg text-balance max-w-2xl`}>
                   {config.hero.headline}
                 </h1>
-                <p className="font-body text-body-md opacity-95 max-w-xl">
+                <p className="font-body text-body-md opacity-95 max-w-xl leading-relaxed">
                   {config.hero.subheadline}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-gutter-sm pt-gutter-xs">
@@ -235,24 +310,24 @@ export function PublicSiteRenderer({
                 color: config.palette.heroText,
               }}
             >
-              <div className="max-w-4xl mx-auto flex flex-col gap-gutter-sm">
-                <h1 className="font-display text-display-lg-mobile sm:text-headline-lg text-balance">
+              <div className="max-w-5xl mx-auto flex flex-col gap-gutter-sm">
+                <h1 className={`${headingFontClass} text-display-lg-mobile sm:text-headline-lg text-balance`}>
                   {config.hero.headline}
                 </h1>
-                <p className="font-body text-body-md opacity-95 max-w-2xl">
+                <p className="font-body text-body-md opacity-95 max-w-2xl leading-relaxed">
                   {config.hero.subheadline}
                 </p>
                 <div className="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
                   <a
                     href={safeCtaHref}
-                    className="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded font-label text-label-lg text-white shadow-sm hover:opacity-95"
+                    className="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-full font-label text-label-lg text-white shadow-sm hover:opacity-95"
                     style={{ backgroundColor: config.palette.primary }}
                   >
                     <span>{config.hero.ctaLabel}</span>
                   </a>
                   <a
                     href="#sec-contact"
-                    className="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded border border-current/30 font-label text-label-md hover:opacity-90"
+                    className="inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded-full border border-current/30 font-label text-label-md hover:opacity-90"
                   >
                     {isBn ? "ঠিকানা ও সময়" : "Hours & location"}
                   </a>
@@ -263,7 +338,8 @@ export function PublicSiteRenderer({
         )}
 
         {/* Quick Info Trust Bar */}
-        <section className="px-gutter-lg max-w-4xl w-full mx-auto">
+        {showTrustBar && (
+        <section className="px-gutter-lg max-w-5xl w-full mx-auto">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
             <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
               <span
@@ -318,15 +394,19 @@ export function PublicSiteRenderer({
             </div>
           </div>
         </section>
+        )}
+
+        {/* Portfolio-First Gallery (Rowan Monroe style for Photography) */}
+        {isPortfolioFirst && gallerySection}
 
         {/* About Section */}
         {config.about.body && (
-          <section id="sec-about" className="px-gutter-lg max-w-4xl w-full mx-auto">
+          <section id="sec-about" className="px-gutter-lg max-w-5xl w-full mx-auto">
             <div
-              className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-xs"
+              className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-xs shadow-sm"
               style={{ borderLeftWidth: "4px", borderLeftColor: config.palette.accent }}
             >
-              <h2 className="font-headline text-headline-sm text-light-on-surface">
+              <h2 className={`${headingFontClass} text-headline-sm text-light-on-surface`}>
                 {config.about.heading}
               </h2>
               <p className="font-body text-body-md text-light-on-surface-variant leading-relaxed">
@@ -339,10 +419,10 @@ export function PublicSiteRenderer({
         {/* Items Section (Menu / Services / Courses / Packages) */}
         <section
           id="items"
-          className="px-gutter-lg max-w-4xl w-full mx-auto flex flex-col gap-gutter-md"
+          className="px-gutter-lg max-w-5xl w-full mx-auto flex flex-col gap-gutter-md"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-gutter-sm">
-            <h2 className="font-headline text-headline-md text-light-on-surface">
+            <h2 className={`${headingFontClass} text-headline-md text-light-on-surface`}>
               {config.itemsSection.heading}
             </h2>
             {config.itemsSection.subtitle && (
@@ -365,15 +445,24 @@ export function PublicSiteRenderer({
             </div>
           )}
 
-          {layoutStyle === "cards" ? (
+          {activeLayout === "cards" ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
-              {config.itemsSection.items.map((item) => (
+              {config.itemsSection.items.map((item, idx) => (
                 <div
                   key={item.id}
                   className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-md shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-gutter-sm"
                 >
                   <div className="flex items-start justify-between gap-gutter-sm">
-                    <h3 className="font-label text-label-lg text-light-on-surface">{item.name}</h3>
+                    <div className="flex flex-col gap-0.5">
+                      {config.itemsSection.type === "courses" && (
+                        <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                          Track {String(idx + 1).padStart(2, "0")}
+                        </span>
+                      )}
+                      <h3 className={`${headingFontClass} text-title-md text-light-on-surface`}>
+                        {item.name}
+                      </h3>
+                    </div>
                     <span
                       className="px-gutter-sm py-0.5 rounded-full font-mono text-mono-sm text-white tabular-nums shrink-0"
                       style={{ backgroundColor: config.palette.primary }}
@@ -397,16 +486,23 @@ export function PublicSiteRenderer({
                 </div>
               ))}
             </div>
-          ) : layoutStyle === "grid" ? (
+          ) : activeLayout === "grid" ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
-              {config.itemsSection.items.map((item) => (
+              {config.itemsSection.items.map((item, idx) => (
                 <div
                   key={item.id}
-                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col justify-between gap-gutter-sm"
+                  className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-gutter-md shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-gutter-sm"
                   style={{ borderTopWidth: "3px", borderTopColor: config.palette.accent }}
                 >
                   <div className="flex flex-col gap-gutter-xs">
-                    <h3 className="font-label text-label-lg text-light-on-surface">{item.name}</h3>
+                    {config.itemsSection.type === "courses" && (
+                      <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                        Track {String(idx + 1).padStart(2, "0")}
+                      </span>
+                    )}
+                    <h3 className={`${headingFontClass} text-title-md text-light-on-surface`}>
+                      {item.name}
+                    </h3>
                     {item.description && (
                       <p className="font-body text-body-sm text-light-on-surface-variant">
                         {item.description}
@@ -428,13 +524,20 @@ export function PublicSiteRenderer({
             </div>
           ) : (
             <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl divide-y divide-light-outline-variant shadow-sm">
-              {config.itemsSection.items.map((item) => (
+              {config.itemsSection.items.map((item, idx) => (
                 <div
                   key={item.id}
                   className="p-gutter-md flex items-start justify-between gap-gutter-md hover:bg-light-surface-container-low/50 transition-colors"
                 >
                   <div className="flex flex-col gap-gutter-xs">
-                    <h3 className="font-label text-label-lg text-light-on-surface">{item.name}</h3>
+                    {config.itemsSection.type === "courses" && (
+                      <span className="font-mono text-mono-sm text-light-on-surface-variant">
+                        Track {String(idx + 1).padStart(2, "0")}
+                      </span>
+                    )}
+                    <h3 className={`${headingFontClass} text-title-md text-light-on-surface`}>
+                      {item.name}
+                    </h3>
                     {item.description && (
                       <p className="font-body text-body-sm text-light-on-surface-variant">
                         {item.description}
@@ -461,27 +564,8 @@ export function PublicSiteRenderer({
           )}
         </section>
 
-        {/* Gallery Section */}
-        {config.gallery.length > 0 && (
-          <section
-            id="sec-gallery"
-            className="px-gutter-lg max-w-4xl w-full mx-auto flex flex-col gap-gutter-md"
-          >
-            <h2 className="font-headline text-headline-sm text-light-on-surface">
-              {isBn ? "গ্যালারি" : "Gallery"}
-            </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-gutter-sm">
-              {config.gallery.map((img) => (
-                <img
-                  key={img.id}
-                  src={img.url}
-                  alt={img.alt || config.hero.headline}
-                  className="w-full h-36 object-cover rounded border border-light-outline-variant"
-                />
-              ))}
-            </div>
-          </section>
-        )}
+        {/* Gallery Section (for non-portfolio-first categories) */}
+        {!isPortfolioFirst && gallerySection}
 
         {/* Contact Info Section */}
         <section

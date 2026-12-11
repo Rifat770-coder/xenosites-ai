@@ -1168,33 +1168,135 @@ export default function EditorPage() {
 
             {activeSection === "palette" && (
               <div className="flex flex-col gap-gutter-md">
-                {/* One-Click Theme Presets */}
+                {/* Layout & Typography Controls */}
                 <div className="flex flex-col gap-gutter-xs">
-                  <span className="font-label text-label-md">Theme Presets</span>
+                  <span className="font-label text-label-md">Layout Archetype</span>
+                  <div className="grid grid-cols-3 gap-gutter-xs">
+                    {(
+                      [
+                        ["editorial", "Editorial"],
+                        ["cards", "Boutique"],
+                        ["grid", "Grid"],
+                      ] as const
+                    ).map(([lay, label]) => {
+                      const active = (config.designStyle?.layout ?? payload.template.layoutStyle) === lay;
+                      return (
+                        <button
+                          key={lay}
+                          type="button"
+                          onClick={() =>
+                            setConfig({
+                              ...config,
+                              designStyle: { ...config.designStyle, layout: lay },
+                            })
+                          }
+                          className={`px-gutter-xs py-gutter-xs rounded border font-label text-label-sm ${
+                            active
+                              ? "bg-light-primary text-light-on-primary border-light-primary"
+                              : "bg-light-surface-container-low text-light-on-surface border-light-outline-variant hover:border-light-primary"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-gutter-xs">
+                  <span className="font-label text-label-md">Typography Style</span>
+                  <div className="grid grid-cols-3 gap-gutter-xs">
+                    {(
+                      [
+                        ["modern", "Modern"],
+                        ["serif", "Serif"],
+                        ["bold", "Bold"],
+                      ] as const
+                    ).map(([font, label]) => {
+                      const active = (config.designStyle?.fontPair ?? "modern") === font;
+                      return (
+                        <button
+                          key={font}
+                          type="button"
+                          onClick={() =>
+                            setConfig({
+                              ...config,
+                              designStyle: { ...config.designStyle, fontPair: font },
+                            })
+                          }
+                          className={`px-gutter-xs py-gutter-xs rounded border font-label text-label-sm ${
+                            active
+                              ? "bg-light-primary text-light-on-primary border-light-primary"
+                              : "bg-light-surface-container-low text-light-on-surface border-light-outline-variant hover:border-light-primary"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Section Visibility Toggles */}
+                <div className="flex flex-col gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant">
+                  <span className="font-label text-label-md">Section Visibility</span>
+                  <label className="inline-flex items-center gap-gutter-xs cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={config.designStyle?.showTrustBar !== false}
+                      onChange={(e) =>
+                        setConfig({
+                          ...config,
+                          designStyle: { ...config.designStyle, showTrustBar: e.target.checked },
+                        })
+                      }
+                      className="rounded border-light-outline text-light-primary"
+                    />
+                    <span className="font-body text-body-sm">Show Quick-Info Trust Bar</span>
+                  </label>
+                  <label className="inline-flex items-center gap-gutter-xs cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={config.designStyle?.showGallery !== false}
+                      onChange={(e) =>
+                        setConfig({
+                          ...config,
+                          designStyle: { ...config.designStyle, showGallery: e.target.checked },
+                        })
+                      }
+                      className="rounded border-light-outline text-light-primary"
+                    />
+                    <span className="font-body text-body-sm">Show Photo Gallery</span>
+                  </label>
+                </div>
+
+                {/* One-Click Theme Presets */}
+                <div className="flex flex-col gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant">
+                  <span className="font-label text-label-md">Reference Theme Presets</span>
                   <div className="grid grid-cols-2 gap-gutter-xs">
                     {[
                       {
-                        name: "Emerald",
+                        name: "Hotpress",
                         palette: {
-                          primary: "#005C55",
-                          accent: "#7F4025",
-                          surface: "#F7FAF8",
-                          heroBg: "#1F2927",
-                          heroText: "#F2F6F5",
+                          primary: "#B91C1C",
+                          accent: "#A16207",
+                          surface: "#FAF7F2",
+                          heroBg: "#181512",
+                          heroText: "#FEF9EF",
                         },
                       },
                       {
-                        name: "Terracotta",
+                        name: "Velvique",
                         palette: {
-                          primary: "#9A3412",
-                          accent: "#B45309",
-                          surface: "#FFFBF7",
-                          heroBg: "#2B1E19",
-                          heroText: "#FEF3E7",
+                          primary: "#6B4423",
+                          accent: "#831843",
+                          surface: "#FBF8F5",
+                          heroBg: "#231B18",
+                          heroText: "#F9F4EF",
                         },
                       },
                       {
-                        name: "Royal Indigo",
+                        name: "Eduleb",
                         palette: {
                           primary: "#3730A3",
                           accent: "#0F766E",
@@ -1204,13 +1306,33 @@ export default function EditorPage() {
                         },
                       },
                       {
-                        name: "Rose Atelier",
+                        name: "Rowan Studio",
                         palette: {
-                          primary: "#9D174D",
-                          accent: "#7C2D12",
-                          surface: "#FFF9FB",
-                          heroBg: "#2E1522",
-                          heroText: "#FDF2F8",
+                          primary: "#18181B",
+                          accent: "#52525B",
+                          surface: "#FAFAFA",
+                          heroBg: "#09090B",
+                          heroText: "#FAFAFA",
+                        },
+                      },
+                      {
+                        name: "Nordic Clean",
+                        palette: {
+                          primary: "#0369A1",
+                          accent: "#0F766E",
+                          surface: "#F8FBFD",
+                          heroBg: "#0C2433",
+                          heroText: "#F0F9FF",
+                        },
+                      },
+                      {
+                        name: "Emerald",
+                        palette: {
+                          primary: "#005C55",
+                          accent: "#7F4025",
+                          surface: "#F7FAF8",
+                          heroBg: "#1F2927",
+                          heroText: "#F2F6F5",
                         },
                       },
                     ].map((preset) => (
@@ -1344,7 +1466,7 @@ export default function EditorPage() {
             <PublicSiteRenderer
               slug={payload.website.slug}
               config={config}
-              layoutStyle={payload.template.layoutStyle}
+              layoutStyle={config.designStyle?.layout ?? payload.template.layoutStyle}
               isPreview
               flaggedSection={hasContactBlocking ? "contact" : null}
             />

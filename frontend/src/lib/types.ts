@@ -149,6 +149,12 @@ export interface SiteConfig {
   templateSlug: string;
   locale: SiteLanguage;
   palette: TemplatePalette;
+  designStyle?: {
+    layout?: "editorial" | "grid" | "cards";
+    fontPair?: "modern" | "serif" | "bold";
+    showTrustBar?: boolean;
+    showGallery?: boolean;
+  };
   hero: {
     headline: string;
     subheadline: string;
