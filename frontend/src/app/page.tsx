@@ -291,10 +291,16 @@ export default function LandingPage() {
                     </p>
                   </div>
                 </div>
-                <div className="px-gutter-md pb-gutter-md pt-gutter-xs border-t border-light-outline-variant">
+                <div className="px-gutter-md pb-gutter-md pt-gutter-xs border-t border-light-outline-variant flex items-center justify-between gap-gutter-xs">
                   <span className="font-label text-label-md text-light-on-surface-variant">
-                    3 variants available
+                    3 variants
                   </span>
+                  <Link
+                    href={`/templates/${tpl.id}`}
+                    className="font-label text-label-md text-light-primary hover:underline"
+                  >
+                    Preview →
+                  </Link>
                 </div>
               </article>
             ))}
@@ -479,6 +485,14 @@ export default function LandingPage() {
             >
               Admin console
             </Link>
+            <a
+              href="https://xenosites-ai.onrender.com/docs"
+              target="_blank"
+              rel="noreferrer"
+              className="font-body text-body-sm text-light-on-surface-variant hover:text-light-on-surface"
+            >
+              Backend API Docs ↗
+            </a>
           </div>
         </div>
       </footer>

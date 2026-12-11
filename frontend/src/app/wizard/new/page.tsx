@@ -40,6 +40,70 @@ const DEFAULT_PACKAGES: IntakeItem[] = [
   { id: "p2", name: "Full Wedding Story", description: "3 photographers, 2 events, printed album", price: "BDT 58,000" },
 ];
 
+const DEMO_PRESETS: Record<
+  SupportedCategory,
+  {
+    label: string;
+    businessName: string;
+    description: string;
+    phone: string;
+    address: string;
+    hours: string;
+    stylePreference: StylePreference;
+  }
+> = {
+  restaurant: {
+    label: "Restaurant",
+    businessName: "Spice Garden Kitchen",
+    description:
+      "Authentic Bangladeshi restaurant in Banani serving charcoal-cooked Kacchi Biryani, Beef Tehari, Shahi Roast, and freshly brewed Borhani for families and takeaway guests.",
+    phone: "+880 1711-234567",
+    address: "House 24, Road 11, Banani, Dhaka 1213",
+    hours: "Daily, 12:00 PM – 11:00 PM",
+    stylePreference: "warm-editorial",
+  },
+  salon: {
+    label: "Salon & Spa",
+    businessName: "Glow & Grace Beauty Lounge",
+    description:
+      "Full-service ladies hair salon and skincare studio in Dhanmondi offering bridal makeup, keratin hair treatments, organic facials, and relaxing manicure sessions by certified stylists.",
+    phone: "+880 1819-554433",
+    address: "Road 27, Dhanmondi, Dhaka 1209",
+    hours: "Sat–Thu, 10:30 AM – 8:30 PM",
+    stylePreference: "clean-minimal",
+  },
+  education: {
+    label: "Tutoring",
+    businessName: "Apex Science Academy",
+    description:
+      "Structured O-Level, A-Level, and HSC coaching center in Uttara with small-batch mathematics, physics, and chemistry mentoring, weekly mock tests, and hybrid online classes.",
+    phone: "+880 1715-889900",
+    address: "Sector 7, Lake Drive Road, Uttara, Dhaka",
+    hours: "Sat–Thu, 3:00 PM – 9:00 PM",
+    stylePreference: "classic-trust",
+  },
+  cleaning: {
+    label: "Cleaning",
+    businessName: "SparklePro Home & Office Care",
+    description:
+      "Insured residential and commercial deep cleaning service across Gulshan, Banani, and Dhanmondi specializing in sofa shampooing, kitchen sanitization, and move-in cleaning.",
+    phone: "+880 1911-445566",
+    address: "House 8, Road 18, Gulshan 1, Dhaka",
+    hours: "Daily, 8:00 AM – 8:00 PM",
+    stylePreference: "clean-minimal",
+  },
+  photography: {
+    label: "Photography",
+    businessName: "Lumina Wedding & Portrait Studio",
+    description:
+      "Documentary wedding, holud, and editorial portrait photography studio in Dhaka capturing natural daylight stories with cinematic color grading and heirloom photo albums.",
+    phone: "+880 1712-778899",
+    address: "Suite 4B, Kemal Ataturk Ave, Banani, Dhaka",
+    hours: "Tue–Sun, 11:00 AM – 8:00 PM",
+    stylePreference: "gallery-first",
+  },
+};
+
 export default function NewWebsiteWizardPage() {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
@@ -73,8 +137,30 @@ export default function NewWebsiteWizardPage() {
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
 
   const [busy, setBusy] = useState(false);
+  const [analyzingStage, setAnalyzingStage] = useState<number | null>(null);
+  const [generatingStage, setGeneratingStage] = useState<number | null>(null);
+  const [analyzingMeta, setAnalyzingMeta] = useState<{
+    category?: string;
+    confidence?: number;
+  }>({});
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  function applyDemoPreset(cat: SupportedCategory) {
+    const preset = DEMO_PRESETS[cat];
+    handleCategoryHintChange(cat);
+    setBusinessName(preset.businessName);
+    setDescription(preset.description);
+    setPhone(preset.phone);
+    setAddress(preset.address);
+    setHours(preset.hours);
+    setStylePreference(preset.stylePreference);
+    setRightsConfirmed(true);
+    setError(null);
+    setFieldErrors({});
+  }
 
   function handleCategoryHintChange(cat: SupportedCategory) {
     setSelectedCategoryHint(cat);
@@ -133,16 +219,25 @@ export default function NewWebsiteWizardPage() {
       const createdBizId = bizData.business.id as string;
       setBusinessId(createdBizId);
 
-      // Run AI-01 Classification
-      const clsRes = await fetch("/api/v1/ai/classify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: businessName,
-          description,
-          extraText: items.map((i) => i.name).join(" "),
+      // Show animated AI analysis sequence
+      setAnalyzingMeta({});
+      setAnalyzingStage(0);
+      await pause(650);
+
+      // Stage 1: Run AI-01 Classification
+      setAnalyzingStage(1);
+      const [clsRes] = await Promise.all([
+        fetch("/api/v1/ai/classify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: businessName,
+            description,
+            extraText: items.map((i) => i.name).join(" "),
+          }),
         }),
-      });
+        pause(900),
+      ]);
       const clsData = (await clsRes.json()) as ClassificationResponse;
       setClassification(clsData);
 
@@ -150,11 +245,22 @@ export default function NewWebsiteWizardPage() {
         clsData.category !== "other" ? clsData.category : selectedCategoryHint;
       setConfirmedCategory(initialCat);
       setCategoryConfirmed(!clsData.abstain);
+      setAnalyzingMeta({
+        category: CATEGORY_LABELS[initialCat],
+        confidence: Math.round(clsData.confidence * 100),
+      });
 
-      // Run AI-02 Recommendation for initial category
-      await fetchRecommendations(createdBizId, initialCat, intake);
+      // Stage 2: Run AI-02 Recommendation for initial category
+      setAnalyzingStage(2);
+      await Promise.all([fetchRecommendations(createdBizId, initialCat, intake), pause(900)]);
+
+      // Stage 3: Complete
+      setAnalyzingStage(3);
+      await pause(550);
+      setAnalyzingStage(null);
       setStep(2);
     } catch {
+      setAnalyzingStage(null);
       setError("Network error while saving business intake.");
     } finally {
       setBusy(false);
@@ -213,49 +319,65 @@ export default function NewWebsiteWizardPage() {
     if (!businessId || !selectedTemplateId) return;
     setBusy(true);
     setError(null);
+    setGeneratingStage(0);
     try {
-      // Ensure category is persisted on business
-      await fetch(`/api/v1/businesses/${businessId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirmedCategory }),
-      });
-
-      // Create draft website
-      const siteRes = await fetch("/api/v1/websites", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          businessId,
-          templateId: selectedTemplateId,
+      // Stage 0: Persist confirmed category & create draft website
+      const [, siteRes] = await Promise.all([
+        fetch(`/api/v1/businesses/${businessId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ confirmedCategory }),
         }),
-      });
+        fetch("/api/v1/websites", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            businessId,
+            templateId: selectedTemplateId,
+          }),
+        }),
+        pause(650),
+      ]);
       const siteData = await siteRes.json();
       if (!siteRes.ok) {
+        setGeneratingStage(null);
         setError(siteData.message || "Could not create website.");
         return;
       }
 
-      // Trigger AI-03 Generation job with Idempotency-Key
-      const genRes = await fetch("/api/v1/ai/generate", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Idempotency-Key": `gen-${siteData.website.id}-${selectedTemplateId}`,
-        },
-        body: JSON.stringify({
-          websiteId: siteData.website.id,
-          templateId: selectedTemplateId,
+      // Stage 1: Trigger AI-03 Fact-Grounded Generation job with Idempotency-Key
+      setGeneratingStage(1);
+      const [genRes] = await Promise.all([
+        fetch("/api/v1/ai/generate", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Idempotency-Key": `gen-${siteData.website.id}-${selectedTemplateId}`,
+          },
+          body: JSON.stringify({
+            websiteId: siteData.website.id,
+            templateId: selectedTemplateId,
+          }),
         }),
-      });
+        pause(950),
+      ]);
       const genData = await genRes.json();
       if (!genRes.ok) {
+        setGeneratingStage(null);
         setError(genData.message || "AI generation failed.");
         return;
       }
 
+      // Stage 2: AI-04 Deterministic Quality Inspection
+      setGeneratingStage(2);
+      await pause(750);
+
+      // Stage 3: Ready -> navigate to editor
+      setGeneratingStage(3);
+      await pause(450);
       router.push(`/editor/${siteData.website.id}`);
     } catch {
+      setGeneratingStage(null);
       setError("Network error during website generation.");
     } finally {
       setBusy(false);
@@ -279,8 +401,217 @@ export default function NewWebsiteWizardPage() {
 
   const selectedRec = recommendations.find((r) => r.template.id === selectedTemplateId);
 
+  const analysisSteps = [
+    {
+      label: "Verifying & saving structured business facts",
+      detail: "Checking required prices, contact details, and rights confirmation",
+    },
+    {
+      label: "AI-01: Classifying business category",
+      detail: "Running TF-IDF + Logistic Regression with 0.62 confidence threshold",
+    },
+    {
+      label: "AI-02: Ranking 15 compatible templates",
+      detail: "Computing cosine similarity and style-tag weights for top 3 matches",
+    },
+  ];
+  const progressPct =
+    analyzingStage === 0 ? 25 : analyzingStage === 1 ? 58 : analyzingStage === 2 ? 88 : 100;
+
+  const generationSteps = [
+    {
+      label: "Wrapping facts inside <UNTRUSTED_BUSINESS_DATA>",
+      detail: "Applying prompt-injection boundaries & creating immutable draft record",
+    },
+    {
+      label: "AI-03: Generating fact-grounded SiteConfig JSON",
+      detail: `Writing structured copy for ${selectedRec?.template.name ?? "selected template"} (zero raw HTML/JS)`,
+    },
+    {
+      label: "AI-04: Running deterministic Quality Inspector",
+      detail: "Cross-checking phone, prices, address, hours, alt text, and URL schemes",
+    },
+  ];
+  const generationPct =
+    generatingStage === 0 ? 25 : generatingStage === 1 ? 62 : generatingStage === 2 ? 90 : 100;
+
   return (
     <div className="min-h-screen flex flex-col bg-light-surface">
+      {/* AI Analysis Animation Overlay */}
+      {analyzingStage !== null && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-light-inverse-surface/60 backdrop-blur-sm p-gutter-md"
+        >
+          <div className="w-full max-w-lg rounded-xl bg-light-surface-container-lowest border border-light-outline-variant shadow-2xl p-gutter-xl flex flex-col gap-gutter-lg">
+            <div className="flex items-center gap-gutter-md">
+              <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
+                <div
+                  className={`absolute inset-0 rounded-full border-2 border-light-primary/25 ${
+                    analyzingStage < 3 ? "border-t-light-primary animate-spin" : "border-light-primary"
+                  }`}
+                />
+                <div className="w-10 h-10 rounded-full bg-light-primary/10 text-light-primary flex items-center justify-center animate-pulse">
+                  <span className="material-symbols-outlined text-headline-sm" aria-hidden="true">
+                    {analyzingStage < 3 ? "auto_awesome" : "check_circle"}
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <span className="font-label text-label-md uppercase tracking-wider text-light-primary">
+                  XenoSites AI Pipeline
+                </span>
+                <h2 className="font-headline text-headline-sm text-light-on-surface truncate">
+                  {analyzingStage < 3
+                    ? `Analysing ${businessName || "your business"}...`
+                    : "Analysis complete!"}
+                </h2>
+              </div>
+            </div>
+
+            {/* Smooth Progress Bar */}
+            <div className="w-full h-2 rounded-full bg-light-surface-container-high overflow-hidden">
+              <div
+                className="h-full bg-light-primary transition-all duration-500 ease-out rounded-full"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+
+            {/* Live AI Stage Checklist */}
+            <ul className="flex flex-col gap-gutter-sm">
+              {analysisSteps.map((s, idx) => {
+                const isDone = analyzingStage > idx;
+                const isActive = analyzingStage === idx;
+                return (
+                  <li
+                    key={s.label}
+                    className={`flex items-start gap-gutter-sm p-gutter-sm rounded-lg border transition-all duration-300 ${
+                      isActive
+                        ? "bg-light-primary/5 border-light-primary/40"
+                        : isDone
+                          ? "bg-success-container/40 border-transparent"
+                          : "bg-light-surface-container-low/50 border-transparent opacity-60"
+                    }`}
+                  >
+                    <span
+                      className={`material-symbols-outlined text-title-md mt-0.5 shrink-0 ${
+                        isDone
+                          ? "text-on-success-container"
+                          : isActive
+                            ? "text-light-primary animate-spin"
+                            : "text-light-on-surface-variant"
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {isDone ? "check_circle" : isActive ? "progress_activity" : "radio_button_unchecked"}
+                    </span>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-label text-label-lg text-light-on-surface">
+                        {s.label}
+                      </span>
+                      <span className="font-body text-body-sm text-light-on-surface-variant">
+                        {s.detail}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {analyzingMeta.category && (
+              <div className="flex items-center justify-between px-gutter-md py-gutter-sm rounded-lg bg-light-secondary-container/60 text-light-on-secondary-container font-label text-label-md">
+                <span>Detected: {analyzingMeta.category}</span>
+                <span>Confidence: {analyzingMeta.confidence}%</span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {/* AI-03 & AI-04 Generation Overlay */}
+      {generatingStage !== null && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-light-inverse-surface/60 backdrop-blur-sm p-gutter-md"
+        >
+          <div className="w-full max-w-lg rounded-xl bg-light-surface-container-lowest border border-light-outline-variant shadow-2xl p-gutter-xl flex flex-col gap-gutter-lg">
+            <div className="flex items-center gap-gutter-md">
+              <div className="relative w-14 h-14 flex items-center justify-center shrink-0">
+                <div
+                  className={`absolute inset-0 rounded-full border-2 border-light-primary/25 ${
+                    generatingStage < 3
+                      ? "border-t-light-primary animate-spin"
+                      : "border-light-primary"
+                  }`}
+                />
+                <div className="w-10 h-10 rounded-full bg-light-primary/10 text-light-primary flex items-center justify-center animate-pulse">
+                  <span className="material-symbols-outlined text-headline-sm" aria-hidden="true">
+                    {generatingStage < 3 ? "auto_awesome" : "verified"}
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <span className="font-label text-label-md uppercase tracking-wider text-light-primary">
+                  AI-03 Generator · AI-04 Inspector
+                </span>
+                <h2 className="font-headline text-headline-sm text-light-on-surface truncate">
+                  {generatingStage < 3
+                    ? `Building ${businessName || "your website"}...`
+                    : "Verified draft ready!"}
+                </h2>
+              </div>
+            </div>
+
+            <div className="w-full h-2 rounded-full bg-light-surface-container-high overflow-hidden">
+              <div
+                className="h-full bg-light-primary transition-all duration-500 ease-out rounded-full"
+                style={{ width: `${generationPct}%` }}
+              />
+            </div>
+
+            <ul className="flex flex-col gap-gutter-sm">
+              {generationSteps.map((s, idx) => {
+                const isDone = generatingStage > idx;
+                const isActive = generatingStage === idx;
+                return (
+                  <li
+                    key={s.label}
+                    className={`flex items-start gap-gutter-sm p-gutter-sm rounded-lg border transition-all duration-300 ${
+                      isActive
+                        ? "bg-light-primary/5 border-light-primary/40"
+                        : isDone
+                          ? "bg-success-container/40 border-transparent"
+                          : "bg-light-surface-container-low/50 border-transparent opacity-60"
+                    }`}
+                  >
+                    <span
+                      className={`material-symbols-outlined text-title-md mt-0.5 shrink-0 ${
+                        isDone
+                          ? "text-on-success-container"
+                          : isActive
+                            ? "text-light-primary animate-spin"
+                            : "text-light-on-surface-variant"
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {isDone ? "check_circle" : isActive ? "progress_activity" : "radio_button_unchecked"}
+                    </span>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="font-label text-label-lg text-light-on-surface">
+                        {s.label}
+                      </span>
+                      <span className="font-body text-body-sm text-light-on-surface-variant">
+                        {s.detail}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
+      )}
       {/* Wizard Contextual Top Bar */}
       <header className="bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-md sm:px-gutter-xl py-gutter-md">
         <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
@@ -367,9 +698,26 @@ export default function NewWebsiteWizardPage() {
             onSubmit={handleIntakeSubmit}
             className="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg sm:p-gutter-xl flex flex-col gap-gutter-lg"
           >
-            <h2 className="font-headline text-headline-sm text-light-on-surface pb-gutter-sm border-b border-light-outline-variant">
-              Business profile &amp; contact
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant">
+              <h2 className="font-headline text-headline-sm text-light-on-surface">
+                Business profile &amp; contact
+              </h2>
+              <div className="flex flex-wrap items-center gap-gutter-xs">
+                <span className="font-label text-label-sm text-light-on-surface-variant">
+                  Quick demo fill:
+                </span>
+                {(Object.keys(DEMO_PRESETS) as SupportedCategory[]).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => applyDemoPreset(cat)}
+                    className="px-gutter-sm py-1 rounded-full border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary font-label text-label-sm text-light-on-surface"
+                  >
+                    {DEMO_PRESETS[cat].label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
             {/* Category Intake Template Helper */}
             <div className="flex flex-col gap-gutter-xs">
@@ -826,11 +1174,22 @@ export default function NewWebsiteWizardPage() {
                       </p>
                     </div>
 
-                    <div className="pt-gutter-sm border-t border-light-outline-variant flex items-center gap-gutter-xs text-light-primary font-label text-label-md">
-                      <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                        check_circle
-                      </span>
-                      <span>{rec.template.badgeText}</span>
+                    <div className="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between gap-gutter-xs">
+                      <div className="flex items-center gap-gutter-xs text-light-primary font-label text-label-md">
+                        <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+                          check_circle
+                        </span>
+                        <span>{rec.template.badgeText}</span>
+                      </div>
+                      <Link
+                        href={`/templates/${rec.template.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="font-label text-label-md text-light-primary hover:underline shrink-0"
+                      >
+                        Live preview ↗
+                      </Link>
                     </div>
                   </article>
                 );
