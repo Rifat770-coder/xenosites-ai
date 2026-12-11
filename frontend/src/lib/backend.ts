@@ -112,6 +112,10 @@ export interface RemotePublishedSnapshot {
   config: import("./types").SiteConfig;
 }
 
+function getSnapshotSecret(): string {
+  return (process.env.REVALIDATE_SECRET || "replace-me").trim();
+}
+
 export async function syncPublishedSnapshot(
   slug: string,
   config: import("./types").SiteConfig,
@@ -122,7 +126,10 @@ export async function syncPublishedSnapshot(
   try {
     const res = await backendFetch(`/api/v1/public-snapshots/${encodeURIComponent(slug)}`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-Snapshot-Secret": getSnapshotSecret(),
+      },
       body: JSON.stringify({ config, layoutStyle }),
       signal: controller.signal,
     });
@@ -159,6 +166,7 @@ export async function deletePublishedSnapshot(slug: string): Promise<void> {
   try {
     await backendFetch(`/api/v1/public-snapshots/${encodeURIComponent(slug)}`, {
       method: "DELETE",
+      headers: { "X-Snapshot-Secret": getSnapshotSecret() },
       signal: controller.signal,
     });
   } catch {

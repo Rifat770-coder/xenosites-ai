@@ -28,7 +28,9 @@ export function verifySessionToken(
   if (parts.length !== 2) return null;
   const [body, sig] = parts;
   const expected = crypto.createHmac("sha256", SECRET).update(body).digest("base64url");
-  if (!crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expected);
+  if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
     return null;
   }
   try {
@@ -48,8 +50,10 @@ export function verifySessionToken(
 export async function setSessionCookie(user: User): Promise<void> {
   const token = signSessionToken({ sub: user.id, email: user.email, role: user.role });
   const cookieStore = await cookies();
+  const isProd = process.env.NODE_ENV === "production";
   cookieStore.set(SESSION_COOKIE, token, {
     httpOnly: true,
+    secure: isProd,
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
@@ -58,8 +62,10 @@ export async function setSessionCookie(user: User): Promise<void> {
 
 export async function clearSessionCookie(): Promise<void> {
   const cookieStore = await cookies();
+  const isProd = process.env.NODE_ENV === "production";
   cookieStore.set(SESSION_COOKIE, "", {
     httpOnly: true,
+    secure: isProd,
     sameSite: "lax",
     path: "/",
     maxAge: 0,

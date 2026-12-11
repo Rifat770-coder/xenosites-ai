@@ -14,19 +14,26 @@ def _jwks_client() -> PyJWKClient:
     return PyJWKClient(settings.supabase_jwks_url)
 
 
+ALLOWED_JWKS_ALGS = {"RS256", "ES256"}
+
+
 def decode_supabase_jwt(token: str) -> dict:
     try:
         header = jwt.get_unverified_header(token)
-        alg = header.get("alg", "RS256")
-        if alg == "HS256" and settings.supabase_jwt_secret:
+        alg = str(header.get("alg") or "")
+        if alg == "HS256" and settings.supabase_jwt_secret and settings.app_env != "production":
             key = settings.supabase_jwt_secret
-        else:
+            allowed_algs = ["HS256"]
+        elif alg in ALLOWED_JWKS_ALGS:
             key = _jwks_client().get_signing_key_from_jwt(token).key
+            allowed_algs = [alg]
+        else:
+            raise AppError(401, "INVALID_TOKEN", "Unsupported JWT signing algorithm.")
 
         return jwt.decode(
             token,
             key,
-            algorithms=[alg],
+            algorithms=allowed_algs,
             audience=settings.supabase_jwt_audience,
             issuer=settings.supabase_jwt_issuer,
             options={"require": ["exp", "sub", "aud", "iss"]},

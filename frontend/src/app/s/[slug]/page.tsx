@@ -91,7 +91,9 @@ export default async function PublicSitePage({
     <div className="min-h-screen">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
       />
       <PublicSiteRenderer slug={slug} config={config} layoutStyle={layoutStyle} />
     </div>

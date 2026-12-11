@@ -1,6 +1,7 @@
+import hmac
 import json
 from datetime import datetime, timezone
-from fastapi import Depends, FastAPI, File, Form, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy import text
@@ -53,6 +54,13 @@ class PublicSnapshotUpsert(BaseModel):
 
 
 _snapshot_memory_store: dict[str, dict] = {}
+
+
+def _require_snapshot_secret(x_snapshot_secret: str | None = Header(default=None)) -> None:
+    expected = (settings.revalidate_secret or "").strip()
+    provided = (x_snapshot_secret or "").strip()
+    if not expected or not provided or not hmac.compare_digest(provided, expected):
+        raise AppError(401, "INVALID_SNAPSHOT_SECRET", "Valid X-Snapshot-Secret header is required.")
 
 
 def _ensure_snapshot_table(db: Session) -> None:
@@ -191,6 +199,7 @@ def admin_analytics(
 def upsert_public_snapshot(
     slug: str,
     payload: PublicSnapshotUpsert,
+    _auth: None = Depends(_require_snapshot_secret),
     db: Session = Depends(get_db),
 ) -> dict:
     clean_slug = slug.strip().lower()
@@ -258,6 +267,7 @@ def get_public_snapshot(
 @app.delete("/api/v1/public-snapshots/{slug}")
 def delete_public_snapshot(
     slug: str,
+    _auth: None = Depends(_require_snapshot_secret),
     db: Session = Depends(get_db),
 ) -> dict:
     clean_slug = slug.strip().lower()

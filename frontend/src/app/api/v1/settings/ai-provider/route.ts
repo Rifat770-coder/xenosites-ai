@@ -13,6 +13,25 @@ export async function GET() {
   return NextResponse.json({ config: getSafeProviderStatus() });
 }
 
+function isBlockedSsrfHost(hostname: string, isProd: boolean): boolean {
+  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (
+    host === "metadata.google.internal" ||
+    host === "0.0.0.0" ||
+    host === "::" ||
+    host.startsWith("169.254.") ||
+    host.startsWith("10.") ||
+    host.startsWith("192.168.") ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+  ) {
+    return true;
+  }
+  if (isProd && (host === "localhost" || host === "127.0.0.1" || host === "::1" || host.endsWith(".local"))) {
+    return true;
+  }
+  return false;
+}
+
 export async function PATCH(req: NextRequest) {
   const session = await getSessionPayload();
   if (!session) return apiError(401, "UNAUTHENTICATED", "Sign in required.");
@@ -33,11 +52,28 @@ export async function PATCH(req: NextRequest) {
 
     const baseUrl = (body.baseUrl ?? "").trim();
     if (provider === "custom") {
-      if (!baseUrl.startsWith("http://") && !baseUrl.startsWith("https://")) {
+      let parsed: URL;
+      try {
+        parsed = new URL(baseUrl);
+      } catch {
+        return apiError(422, "INVALID_BASE_URL", "Custom API Base URL must be a valid URL.");
+      }
+      const isProd = process.env.NODE_ENV === "production";
+      const allowedSchemes = isProd ? ["https:"] : ["http:", "https:"];
+      if (!allowedSchemes.includes(parsed.protocol)) {
         return apiError(
           422,
           "INVALID_BASE_URL",
-          "Custom API Base URL must start with http:// or https://."
+          isProd
+            ? "Custom API Base URL must use https:// in production."
+            : "Custom API Base URL must start with http:// or https://."
+        );
+      }
+      if (isBlockedSsrfHost(parsed.hostname, isProd)) {
+        return apiError(
+          422,
+          "BLOCKED_BASE_URL",
+          "Private, link-local, and cloud metadata hosts are not allowed."
         );
       }
     }
